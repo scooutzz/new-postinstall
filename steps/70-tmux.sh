@@ -18,6 +18,9 @@ readonly TMUX_CONFIG_SOURCE="$(realpath "$SCRIPT_DIR/../config/tmux/tmux.conf")"
 readonly TMUX_CONFIG_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/tmux/tmux.conf"
 readonly TPM_REPO="https://github.com/tmux-plugins/tpm"
 readonly TPM_DIR="$HOME/.tmux/plugins/tpm"
+readonly SESSIONIZER_CONF_SOURCE="$(realpath "$SCRIPT_DIR/../config/tmux-sessionizer/tmux-sessionizer.conf")"
+readonly SESSIONIZER_CONF_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-sessionizer/tmux-sessionizer.conf"
+readonly SESSIONIZER_BIN="$HOME/.local/bin/tmux-sessionizer"
 
 require_omarchy
 
@@ -42,17 +45,38 @@ plugins="$(declared_plugins)"
 if [[ -n "$plugins" ]]; then
   ensure_git_checkout "$TPM_REPO" "$TPM_DIR"
 
-  while IFS= read -r plugin; do
-    [[ -n "$plugin" ]] || continue
-    log "Installing the tmux plugin $plugin"
-    "$TPM_DIR/bin/install_plugins" ||
-      warn "Could not install the tmux plugin $plugin"
-  done <<<"$plugins"
+  # The script that installs the plugins reads the plugin directory from the
+  # running server, so the configuration has to be loaded first.
+  omarchy restart tmux
+
+  install_script="$TPM_DIR/scripts/install_plugins.sh"
+  [[ -x "$install_script" ]] || install_script="$TPM_DIR/bin/install_plugins"
+
+  log "Installing the tmux plugins"
+  if ! "$install_script"; then
+    warn "Could not install the tmux plugins; run 'prefix + I' inside tmux to retry"
+  fi
 else
   ok "The configuration declares no tmux plugin"
 fi
 
 # Apply the configuration to a running tmux server.
 omarchy restart tmux
+
+# The sessionizer is a script, not a tmux configuration, so it goes to the PATH
+# where keybindings can call it by name. Its repository is gone from GitHub,
+# so the script is kept in this repository instead of being installed as a
+# plugin.
+sessionizer_source="$(realpath "$SCRIPT_DIR/../config/tmux-sessionizer/tmux-sessionizer")"
+
+if [[ -x "$sessionizer_source" ]]; then
+  ensure_symlink "$sessionizer_source" "$SESSIONIZER_BIN"
+else
+  warn "The tmux sessionizer was not found in the repository"
+fi
+
+if [[ -r "$SESSIONIZER_CONF_SOURCE" ]]; then
+  ensure_symlink "$SESSIONIZER_CONF_SOURCE" "$SESSIONIZER_CONF_TARGET"
+fi
 
 ok "tmux is installed and configured"

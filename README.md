@@ -154,7 +154,30 @@ set -g @plugin 'tmux-plugins/tpm'
 set -g @plugin 'christoomey/vim-tmux-navigator'
 ```
 
-Depois é só rodar `./install.sh --only tmux` de novo.
+O TPM fica em `~/.tmux/plugins/tpm` e os plugins em
+`~/.config/tmux/plugins/`. Dentro do tmux, `prefix + I` instala o que está
+declarado, `prefix + U` atualiza e `prefix + M-u` limpa o que não está mais.
+Depois de mexer nas declarações é só rodar `./install.sh --only tmux` de novo.
+
+O `vim-tmux-navigator` troca as binds `C-h/j/k/l` por versões que entregam a
+tecla para o Neovim quando o pane está rodando vim/nvim, e movem o pane
+quando não está. O lado do Neovim (o plugin `christoomey/vim-tmux-navigator`
+no lazy.nvim) já estava na sua config do nvim, então a navegação entre os dois
+funciona dos dois lados.
+
+**Sessionizer.** O `tmux-sessionizer` — aquele que o seu keymap `<C-f>` no
+Neovim chama — é um script, não uma config de tmux, então ele vai para o
+`PATH` em `~/.local/bin/tmux-sessionizer`. O repositório original dele foi
+tirado do GitHub e os forks que sobraram só têm a versão em Rust, então o
+script está vendorizado em `config/tmux-sessionizer/tmux-sessionizer` (é o
+mesmo que você usava). As opções dele ficam em
+`config/tmux-sessionizer/tmux-sessionizer.conf`, que é linkado para
+`~/.config/tmux-sessionizer/tmux-sessionizer.conf`:
+
+```bash
+TS_SEARCH_PATHS=(~/ ~/.config)
+TS_SESSION_COMMANDS=(nvim .)
+```
 
 ### MongoDB Compass
 
@@ -170,8 +193,11 @@ sistema, mantendo tudo e trocando apenas a linha `Exec`. Em GPU virtual QXL
 new-postinstall/
 ├── install.sh          # ponto de entrada: argumentos, ordem e resumo
 ├── config/
-│   └── tmux/
-│       └── tmux.conf   # config do tmux (versionada)
+│   ├── tmux/
+│   │   └── tmux.conf   # config do tmux (versionada)
+│   └── tmux-sessionizer/
+│       ├── tmux-sessionizer       # script do sessionizer
+│       └── tmux-sessionizer.conf  # opções do sessionizer
 ├── lib/
 │   ├── common.sh       # helpers (log, backup, symlink, git, pacotes)
 │   └── steps.sh        # registro dos passos e o runner
