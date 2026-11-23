@@ -1,0 +1,117 @@
+# new-postinstall
+
+Postinstall pessoal para o [Omarchy](https://omarchy.org/), reescrito com os
+padrões do próprio Omarchy.
+
+A ideia é simples: cada passo é um script independente, roda uma vez e pode
+rodar de novo sem quebrar nada. Nada é apagado sem backup antes, e tudo que
+depende do Omarchy passa pelo `omarchy` CLI em vez de `pacman`/`systemctl`
+soltos.
+
+## Requisitos
+
+- Omarchy instalado (`omarchy` no `PATH`).
+- Rodar como o usuário normal. Os passos pedem a senha do `sudo` quando
+  precisam de privilégio; não rode o script inteiro com `sudo`.
+
+## Uso
+
+```bash
+cd ~/new-postinstall
+./install.sh
+```
+
+O script executa todos os passos na ordem, continua depois de uma falha e
+fecha com um resumo do que passou e do que falhou.
+
+```bash
+./install.sh --list              # lista os passos
+./install.sh --only neovim       # roda só um passo
+./install.sh --only neovim,browser
+./install.sh --skip tailscale    # pula um passo
+./install.sh --fail-fast         # para no primeiro erro
+```
+
+Cada passo também roda sozinho:
+
+```bash
+bash steps/40-tailscale.sh
+```
+
+## Passos
+
+| Passo | O que faz |
+| --- | --- |
+| `neovim` | Instala o Neovim e a config de `github.com/scooutzz/nvim` |
+| `browser` | Instala o Brave Origin e define como navegador padrão |
+| `bitwarden` | Instala o Bitwarden (app + CLI) e abre o app |
+| `tailscale` | Instala o serviço do Tailscale, ajusta as preferências e o plugin da barra |
+| `mongodb` | Instala o MongoDB Compass e gera um launcher adapted à máquina |
+
+### Neovim
+
+A config fica num checkout do Git em
+`~/.local/share/omarchy-postinstall/neovim` e `~/.config/nvim` vira um
+symlink para lá. Isso mantém o histórico do Git e permite atualizar com:
+
+```bash
+git -C ~/.local/share/omarchy-postinstall/neovim pull
+```
+
+Se já existia um `~/.config/nvim` que era um checkout do mesmo repositório, ele
+é movido para o novo lugar em vez de ser clonado de novo — nada se perde.
+
+### Tailscale
+
+O passo liga o serviço e aplica as preferências (`--accept-routes` e o
+operador da conta). O login precisa de um navegador, então ele nunca é
+forçado: se a máquina ainda não estiver autenticada, o script avisa e mostra o
+comando para terminar:
+
+```bash
+sudo tailscale up
+```
+
+### MongoDB Compass
+
+O pacote do AUR (`mongodb-compass-bin`) traz um launcher que não funciona em
+todo hardware. O passo gera um launcher próprio em
+`~/.local/share/applications/mongodb-compass.desktop`, a partir do arquivo do
+sistema, mantendo tudo e trocando apenas a linha `Exec`. Em GPU virtual QXL
+(acesso remoto) ele força o renderizador por software do X11.
+
+## Estrutura
+
+```
+new-postinstall/
+├── install.sh          # ponto de entrada: argumentos, ordem e resumo
+├── lib/
+│   ├── common.sh       # helpers (log, backup, symlink, git, pacotes)
+│   └── steps.sh        # registro dos passos e o runner
+└── steps/
+    ├── 10-neovim.sh
+    ├── 20-browser.sh
+    ├── 30-bitwarden.sh
+    ├── 40-tailscale.sh
+    └── 50-mongodb-compass.sh
+```
+
+Os números no nome dos scripts definem a ordem de execução. Para adicionar um
+passo novo: crie o script em `steps/`, registre-o em `lib/steps.sh` (`STEP_ORDER`,
+`STEP_SCRIPT` e `STEP_TITLE`) e pronto.
+
+## Decisões de projeto
+
+- **Tudo pelo CLI do Omarchy.** `omarchy pkg add`, `omarchy install browser`,
+  `omarchy default browser`, `omarchy plugin enable`. Os scripts do Omarchy
+  fazem o mesmo e ainda cuidam de política do navegador, integração com o
+  tema e do `sudo` por dentro.
+- **Idempotência.** Rodar duas vezes não muda nada: pacotes já instalados são
+  pulados, links corretos são mantidos e checkouts existentes são
+  atualizados com `git pull --ff-only` (e nunca por cima de alterações
+  locais).
+- **Nada é destruído.** Arquivos que iam ser trocados são renomeados para
+  `nome.bak.AAAAmmdd-HHMMSS` antes. O `rm -rf` do `~/.config/nvim` da versão
+  antiga sumiu: o que existe é movido, nunca apagado.
+- **Falha isolada.** Um passo que falha não derruba os outros; o resumo final
+  diz exatamente qual falhou.
