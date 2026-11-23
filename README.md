@@ -286,6 +286,19 @@ a sua versão, mas o mais simples é restaurar pelo git:
 git -C ~/new-postinstall checkout config/hypr/
 ```
 
+**O Ente Auth abre como modal.** A regra está em `config/hypr/looknfeel.lua`,
+no mesmo formato que o Omarchy usa para o Bitwarden e o 1Password — a tag
+`+floating-window` é o que faz a janela flutuar, centralizar e tomar o tamanho
+de 875x600:
+
+```lua
+o.window("^(io|com)\\.ente\\.auth$", { no_screen_share = true, tag = "+floating-window" })
+```
+
+A class `io.ente.auth` vem do id do app Flutter (dá pra conferir no binário
+com `strings /usr/share/enteauth/enteauth | grep ente`). O `com` do padrão é
+uma folga para o caso de o app mudar de id.
+
 ### MongoDB Compass
 
 O pacote do AUR (`mongodb-compass-bin`) traz um launcher que não funciona em
