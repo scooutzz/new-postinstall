@@ -50,6 +50,7 @@ bash steps/40-tailscale.sh
 | `mongodb` | Instala o MongoDB Compass e gera um launcher adapted à máquina |
 | `tmux` | Instala o tmux e aplica a config do repositório |
 | `fzf` | Pinta o fzf com as cores do tema do Omarchy |
+| `hyprland` | Instala o config do Hyprland e recarrega |
 
 ### Neovim
 
@@ -236,6 +237,55 @@ quiser sem duplicar nada, e sai de lá só apagando o bloco. Depois de rodar o
 passo, os programas novos já saem com a variável; para o shell que estiver
 aberto, um `exec bash` ou um terminal novo bastam.
 
+### Hyprland
+
+O Omarchy carrega o config do usuário de `~/.config/hypr`, um arquivo por
+assunto, **depois** dos defaults:
+
+```lua
+require("default.hypr.omarchy")   -- os defaults do Omarchy
+require("hypr.bindings")           -- os seus overrides, por último
+require("hypr.input")
+```
+
+Por isso a divisão em vários arquivos não é preferência: ela é o que o
+framework usa. Um arquivo único exigiria mexer no `hyprland.lua` — que o
+`omarchy refresh hyprland` também sobrescreve — e você perderia a estrutura a
+cada refresh.
+
+O passo `hyprland` gerencia só o que você customizou. Hoje são dois
+arquivos, `bindings.lua` e `input.lua`, que ficam em `config/hypr/` no
+repositório e são linkados para `~/.config/hypr/`. Os outros três
+(`monitors.lua`, `looknfeel.lua`, `autostart.lua`) continuam sendo o padrão do
+Omarchy, semeados, e se atualizam com `omarchy refresh hyprland`.
+
+| Situação | O que o passo faz |
+| --- | --- |
+| O repositório tem o arquivo | linka `~/.config/hypr/<arquivo>` para ele |
+| O arquivo local diverge do padrão do Omarchy | **adota**: copia para o repositório e linka |
+| O arquivo local é o padrão do Omarchy | não mexe |
+
+Ou seja: se você editar um arquivo que ainda não é gerenciado, o próximo
+`./install.sh` adota a sua versão para o repositório. Nada se perde.
+
+Editar `~/.config/hypr/bindings.lua` **edita o arquivo do repositório** — é o
+mesmo inode. Não existe cópia divergindo: o que você digita é o que fica no
+git.
+
+Antes de aplicar, o passo roda `luac -p` no arquivo: se a sintaxe Lua
+estiver quebrada, ele **não instala** e reporta o erro, em vez de deixar
+você com um Hyprland quebrado. Depois ele recarrega com
+`omarchy restart hyprctl` e confere com `hyprctl configerrors`.
+
+**Cuidado com `omarchy refresh hyprland`.** Ele sobrescreve os 7 arquivos de
+`~/.config/hypr` com `cp -f`, e como o destino é um link, a cópia atravessa o
+link e substitui o arquivo do repositório. O `.bak` do próprio Omarchy guarda
+a sua versão, mas o mais simples é restaurar pelo git:
+
+```bash
+git -C ~/new-postinstall checkout config/hypr/
+```
+
 ### MongoDB Compass
 
 O pacote do AUR (`mongodb-compass-bin`) traz um launcher que não funciona em
@@ -252,6 +302,9 @@ new-postinstall/
 ├── config/
 │   ├── fzf/
 │   │   └── fzf-theme.sh   # cores do fzf a partir do tema
+│   ├── hypr/
+│   │   ├── bindings.lua   # suas customizações do Hyprland
+│   │   └── input.lua
 │   ├── tmux/
 │   │   └── tmux.conf   # config do tmux (versionada)
 │   └── tmux-sessionizer/
@@ -269,7 +322,8 @@ new-postinstall/
     ├── 50-tailscale.sh
     ├── 60-mongodb-compass.sh
     ├── 70-tmux.sh
-    └── 80-fzf-theme.sh
+    ├── 80-fzf-theme.sh
+    └── 90-hyprland.sh
 ```
 
 Os números no nome dos scripts definem a ordem de execução. Para adicionar um

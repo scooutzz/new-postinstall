@@ -18,6 +18,7 @@ declare -a STEP_ORDER=(
   mongodb
   tmux
   fzf
+  hyprland
 )
 
 declare -A STEP_SCRIPT=(
@@ -29,6 +30,7 @@ declare -A STEP_SCRIPT=(
   [mongodb]="steps/60-mongodb-compass.sh"
   [tmux]="steps/70-tmux.sh"
   [fzf]="steps/80-fzf-theme.sh"
+  [hyprland]="steps/90-hyprland.sh"
 )
 
 declare -A STEP_TITLE=(
@@ -40,6 +42,7 @@ declare -A STEP_TITLE=(
   [mongodb]="MongoDB Compass"
   [tmux]="tmux configuration"
   [fzf]="fzf colors"
+  [hyprland]="Hyprland configuration"
 )
 
 # Filled in while the steps run.
