@@ -179,6 +179,18 @@ TS_SEARCH_PATHS=(~/ ~/.config)
 TS_SESSION_COMMANDS=(nvim .)
 ```
 
+Dentro do tmux, `C-f` abre ele num popup flutuante:
+
+```tmux
+bind -N "Open the tmux sessionizer" -n C-f display-popup -E -w 60% -h 60% -T "Tmux Sessionizer" "$HOME/.local/bin/tmux-sessionizer"
+```
+
+A bind fica na tabela raiz (`-n`), então o tmux intercepta a tecla **antes**
+de ela chegar no Neovim — o popup abre por cima do editor, e é por isso que
+o keymap `<C-f>` do nvim deixa de ser acionado dentro do tmux. O `-E` deixa o
+popup modal: ele só fecha quando você escolhe um diretório (o tmux troca
+para a sessão nova) ou quando aperta uma tecla depois de cancelar com `ESC`.
+
 ### MongoDB Compass
 
 O pacote do AUR (`mongodb-compass-bin`) traz um launcher que não funciona em
