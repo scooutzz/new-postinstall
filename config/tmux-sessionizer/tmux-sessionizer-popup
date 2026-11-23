@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Opens the tmux sessionizer in a floating popup that follows the current
+# Omarchy theme.
+#
+# The colors are resolved when the popup opens, so it always matches the theme
+# that is active, and not the one that was active when tmux started. The fzf
+# picker brings its own dark gray background by default, which is what breaks
+# the look of the terminal; here it is painted with the theme instead.
+set -Eeuo pipefail
+
+readonly SESSIONIZER="$HOME/.local/bin/tmux-sessionizer"
+
+# A popup needs a client to be drawn on.
+if [[ -z "$(tmux list-clients 2>/dev/null)" ]]; then
+  echo "tmux-sessionizer-popup: no tmux client attached" >&2
+  exit 1
+fi
+
+# Semantic colors of the current theme, with a neutral fallback.
+theme_color() {
+  local value=""
+
+  value="$(omarchy-theme-color "$1" "$2" 2>/dev/null || true)"
+  printf '%s\n' "${value:-$2}"
+}
+
+background="$(theme_color background '#1a1b26')"
+foreground="$(theme_color foreground '#a9b1d6')"
+bright_foreground="$(theme_color bright_foreground '#c0caf5')"
+accent="$(theme_color accent '#7aa2f7')"
+selection="$(theme_color selection '#292e42')"
+muted="$(theme_color muted '#414868')"
+
+fzf_colors="fg:${foreground},bg:${background},hl:${accent}"
+fzf_colors+=",fg+:${bright_foreground},bg+:${selection},hl+:${accent}"
+fzf_colors+=",info:${muted},prompt:${accent},pointer:${accent},spinner:${accent}"
+fzf_colors+=",border:${accent},query:${bright_foreground},disabled:${muted}"
+fzf_colors+=",gutter:${background},header:${accent},label:${muted}"
+
+# The popup runs its command with the environment of the tmux server, so the
+# fzf colors travel with the command itself.
+tmux display-popup -E -k -w 60% -h 60% -T "Tmux Sessionizer" \
+  -s "bg=${background},fg=${foreground}" \
+  -S "fg=${accent}" \
+  -e "FZF_DEFAULT_OPTS=--color=${fzf_colors}" \
+  "$SESSIONIZER"

@@ -182,14 +182,20 @@ TS_SESSION_COMMANDS=(nvim .)
 Dentro do tmux, `C-f` abre ele num popup flutuante:
 
 ```tmux
-bind -N "Open the tmux sessionizer" -n C-f display-popup -E -w 60% -h 60% -T "Tmux Sessionizer" "$HOME/.local/bin/tmux-sessionizer"
+bind -N "Open the tmux sessionizer" -n C-f run-shell "$HOME/.local/bin/tmux-sessionizer-popup"
 ```
 
 A bind fica na tabela raiz (`-n`), então o tmux intercepta a tecla **antes**
 de ela chegar no Neovim — o popup abre por cima do editor, e é por isso que
-o keymap `<C-f>` do nvim deixa de ser acionado dentro do tmux. O `-E` deixa o
-popup modal: ele só fecha quando você escolhe um diretório (o tmux troca
-para a sessão nova) ou quando aperta uma tecla depois de cancelar com `ESC`.
+o keymap `<C-f>` do nvim deixa de ser acionado dentro do tmux.
+
+O popup em si é aberto por `config/tmux-sessionizer/tmux-sessionizer-popup`,
+que resolve as cores do tema no momento em que abre (com
+`omarchy-theme-color`) e passa para o fzf via `FZF_DEFAULT_OPTS`. Sem isso o
+fzf pinta a lista com o cinza escuro dele (`#1c1c1c`) e o destaque azul de
+baixo padrão (`#87afd7`), que destoam do terminal. Com o tema Tokyo Night, por
+exemplo, a lista passa a usar o fundo `#1a1b26`, o destaque `#7aa2f7` e a
+seleção `#292e42` do próprio tema — e a borda do popup usa o accent.
 
 ### MongoDB Compass
 
@@ -209,6 +215,7 @@ new-postinstall/
 │   │   └── tmux.conf   # config do tmux (versionada)
 │   └── tmux-sessionizer/
 │       ├── tmux-sessionizer       # script do sessionizer
+│       ├── tmux-sessionizer-popup # popup com as cores do tema
 │       └── tmux-sessionizer.conf  # opções do sessionizer
 ├── lib/
 │   ├── common.sh       # helpers (log, backup, symlink, git, pacotes)

@@ -21,6 +21,7 @@ readonly TPM_DIR="$HOME/.tmux/plugins/tpm"
 readonly SESSIONIZER_CONF_SOURCE="$(realpath "$SCRIPT_DIR/../config/tmux-sessionizer/tmux-sessionizer.conf")"
 readonly SESSIONIZER_CONF_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-sessionizer/tmux-sessionizer.conf"
 readonly SESSIONIZER_BIN="$HOME/.local/bin/tmux-sessionizer"
+readonly SESSIONIZER_POPUP_BIN="$HOME/.local/bin/tmux-sessionizer-popup"
 
 require_omarchy
 
@@ -68,11 +69,19 @@ omarchy restart tmux
 # so the script is kept in this repository instead of being installed as a
 # plugin.
 sessionizer_source="$(realpath "$SCRIPT_DIR/../config/tmux-sessionizer/tmux-sessionizer")"
+sessionizer_popup_source="$(realpath "$SCRIPT_DIR/../config/tmux-sessionizer/tmux-sessionizer-popup")"
 
 if [[ -x "$sessionizer_source" ]]; then
   ensure_symlink "$sessionizer_source" "$SESSIONIZER_BIN"
 else
   warn "The tmux sessionizer was not found in the repository"
+fi
+
+# The wrapper that opens the popup with the colors of the current theme.
+if [[ -x "$sessionizer_popup_source" ]]; then
+  ensure_symlink "$sessionizer_popup_source" "$SESSIONIZER_POPUP_BIN"
+else
+  warn "The tmux sessionizer popup was not found in the repository"
 fi
 
 if [[ -r "$SESSIONIZER_CONF_SOURCE" ]]; then
