@@ -155,7 +155,7 @@ O `C-p`/`C-n` e o `M-↑`/`M-↓` fazem a busca por prefixo, igual às setas. As
 teclas de aceitar a sugestão já eram as do `zsh-autosuggestions`.
 
 **A sugestão não tem fundo.** O padrão do ble.sh desenha ela num retângulo
-cinza claro (`bg=254`), que ignora o tema e tapa o que estiver atrás do
+cinza claro (`bg=254`), que ignora o tema e tapa opaco o que estiver atrás do
 terminal. Aqui ela é só um texto dim, sem fundo, como o `zsh-autosuggestions`
 faz — e num terminal transparente o wallpaper aparece por trás:
 
@@ -165,6 +165,29 @@ ble-face -s auto_complete 'bg=none,fg=8'
 
 O `fg=8` é o cinza apagado do tema (a paleta do terminal), então acompanha a
 troca de tema sozinho.
+
+**O highlighting é o do `zsh-syntax-highlighting`, face a face, e sem nenhum
+fundo.** O padrão do ble.sh pinta o comando desconhecido num retângulo
+vermelho (`bg=203`) e usa cores que não têm nada a ver com as do plugin. O
+`config/bash/init.sh` troca todas as faces pela tabela padrão do
+`zsh-syntax-highlighting`:
+
+| Elemento | Cor (padrão do plugin) |
+| --- | --- |
+| comando desconhecido | `fg=red,bold` |
+| palavra entre aspas | `fg=yellow` |
+| aspas | `fg=yellow` |
+| `$(...)`, `` `...` `` | `fg=magenta` |
+| `"$variavel"` | `fg=cyan` |
+| glob (`*.txt`) | `fg=blue` |
+| expansão de histórico (`!!`) | `fg=blue` |
+| comentário | `fg=black,bold` |
+| o resto | a cor normal do prompt |
+
+Nenhuma dessas cores tem fundo, então nada é desenhado por cima do terminal.
+O ble.sh ainda tinha o highlighting de nome de arquivo e de variável, com
+fundos próprios; o plugin do zsh não coloriza nenhum dos dois, então foram
+desligados (`bleopt highlight_filename=`, `bleopt highlight_variable=`).
 
 Para o **terminal** ficar transparente de verdade (e não só a sugestão), o
 Omarchy tem o modo "glass": copie o toggle para o estado do usuário e o tema

@@ -24,6 +24,37 @@ bleopt complete_auto_history=1
 # terminal.
 ble-face -s auto_complete 'bg=none,fg=8'
 ble-face -s region_insert 'fg=12,bg=none'
+ble-face -s region 'bg=none,fg=8'
+ble-face -s region_match 'bg=none,fg=8'
+ble-face -s region_target 'bg=none,fg=8'
+ble-face -s menu_filter_input 'bg=none,fg=default'
+
+# The colors of zsh-syntax-highlighting, with no background at all: every
+# token is painted in the foreground color, so nothing covers what is behind
+# the terminal. The table is the default of the plugin, face by face.
+ble-face -s syntax_default 'none'
+ble-face -s syntax_command 'none'                # a known command keeps the default
+ble-face -s syntax_error 'fg=red,bold'           # unknown-token
+ble-face -s syntax_quoted 'fg=yellow'            # double-quoted-argument
+ble-face -s syntax_quotation 'fg=yellow'         # the quotes themselves
+ble-face -s syntax_escape 'fg=magenta'           # command-substitution-delimiter
+ble-face -s syntax_expr 'fg=cyan'                # dollar-double-quoted-argument
+ble-face -s syntax_varname 'none'
+ble-face -s syntax_delimiter 'none'
+ble-face -s syntax_param_expansion 'none'
+ble-face -s syntax_history_expansion 'fg=blue'   # history-expansion
+ble-face -s syntax_function_name 'none'
+ble-face -s syntax_comment 'fg=black,bold'       # comment
+ble-face -s syntax_brace 'none'
+ble-face -s syntax_glob 'fg=blue'                # globbing
+ble-face -s syntax_tilde 'none'
+ble-face -s syntax_document 'none'
+ble-face -s syntax_document_begin 'none'
+
+# zsh-syntax-highlighting colors no file name and no variable on its own. ble.sh
+# does, with faces that carry a background of their own.
+bleopt highlight_filename=
+bleopt highlight_variable=
 
 # The syntax highlighting of zsh-syntax-highlighting. Also the default.
 bleopt highlight_syntax=1
