@@ -44,7 +44,7 @@ bash steps/40-tailscale.sh
 | --- | --- |
 | `neovim` | Instala o Neovim e a config de `github.com/scooutzz/nvim` |
 | `browser` | Instala o Brave Origin e define como navegador padrão |
-| `bitwarden` | Instala o Bitwarden (app + CLI) e abre o app |
+| `bitwarden` | Instala o Bitwarden (app) e a CLI via mise |
 | `tailscale` | Instala o serviço do Tailscale, ajusta as preferências e o plugin da barra |
 | `mongodb` | Instala o MongoDB Compass e gera um launcher adapted à máquina |
 
@@ -60,6 +60,28 @@ git -C ~/.local/share/omarchy-postinstall/neovim pull
 
 Se já existia um `~/.config/nvim` que era um checkout do mesmo repositório, ele
 é movido para o novo lugar em vez de ser clonado de novo — nada se perde.
+
+### Bitwarden
+
+O app desktop vem do repositório oficial (`omarchy pkg add bitwarden`) e não
+tem conflito nenhum.
+
+A CLI é o problema: o pacote `bitwarden-cli` do Arch é um build em Node e
+depende de `nodejs-lts-jod`, que **conflita com `nodejs`** — o pacote que o
+`yt-dlp` exige. Instalar a CLI pelo pacman obrigaria a remover o `nodejs` (e
+junto o `yt-dlp`), o que não faz sentido.
+
+Por isso a CLI é instalada pelo mise, que é a mesma via que o Omarchy usa para
+as outras ferramentas npm:
+
+```bash
+omarchy mise install npm:@bitwarden/cli bw
+```
+
+Isso cria o wrapper `~/.local/bin/bw` e usa o Node que você já gerencia pelo
+mise — o `nodejs` do sistema fica intacto para o `yt-dlp`. Como o mise
+instala no primeiro uso, o passo chama `bw --version` uma vez para garantir
+que a CLI funciona.
 
 ### Tailscale
 
