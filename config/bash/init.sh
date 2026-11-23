@@ -18,6 +18,13 @@ ble-import contrib/integration/fzf-key-bindings
 bleopt complete_auto_menu=''
 bleopt complete_auto_history=1
 
+# The suggestion is drawn dim, without a background of its own, the way
+# zsh-autosuggestions does. The default of ble.sh paints it on a light gray
+# box (bg=254) that ignores the theme and covers whatever is behind the
+# terminal.
+ble-face -s auto_complete 'bg=none,fg=8'
+ble-face -s region_insert 'fg=12,bg=none'
+
 # The syntax highlighting of zsh-syntax-highlighting. Also the default.
 bleopt highlight_syntax=1
 

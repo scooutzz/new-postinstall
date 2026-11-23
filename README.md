@@ -154,6 +154,28 @@ E o que o postinstall acrescenta:
 O `C-p`/`C-n` e o `M-↑`/`M-↓` fazem a busca por prefixo, igual às setas. As
 teclas de aceitar a sugestão já eram as do `zsh-autosuggestions`.
 
+**A sugestão não tem fundo.** O padrão do ble.sh desenha ela num retângulo
+cinza claro (`bg=254`), que ignora o tema e tapa o que estiver atrás do
+terminal. Aqui ela é só um texto dim, sem fundo, como o `zsh-autosuggestions`
+faz — e num terminal transparente o wallpaper aparece por trás:
+
+```bash
+ble-face -s auto_complete 'bg=none,fg=8'
+```
+
+O `fg=8` é o cinza apagado do tema (a paleta do terminal), então acompanha a
+troca de tema sozinho.
+
+Para o **terminal** ficar transparente de verdade (e não só a sugestão), o
+Omarchy tem o modo "glass": copie o toggle para o estado do usuário e o tema
+aplica o fundo see-through no foot.
+
+```bash
+cp /usr/share/omarchy/default/hypr/toggles/window-glassy.lua \
+   ~/.local/state/omarchy/toggles/hypr/
+omarchy theme set "$(omarchy theme current)"
+```
+
 **Custo:** +16 ms na abertura do shell (medido: 78 ms → 94 ms). O ble.sh é
 baixado uma vez, com a versão e o sha256 fixados no passo, e o contrib que faz
 a ponte com o fzf vem junto na mesma versão.
