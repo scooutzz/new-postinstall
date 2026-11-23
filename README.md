@@ -45,6 +45,7 @@ bash steps/40-tailscale.sh
 | `neovim` | Instala o Neovim e a config de `github.com/scooutzz/nvim` |
 | `browser` | Instala o Brave Origin e define como navegador padrão |
 | `bitwarden` | Instala o Bitwarden (app) e a CLI via mise |
+| `ente-auth` | Instala o Ente Auth, o autenticador de TOTP |
 | `tailscale` | Instala o serviço do Tailscale, ajusta as preferências e o plugin da barra |
 | `mongodb` | Instala o MongoDB Compass e gera um launcher adapted à máquina |
 
@@ -83,6 +84,23 @@ mise — o `nodejs` do sistema fica intacto para o `yt-dlp`. Como o mise
 instala no primeiro uso, o passo chama `bw --version` uma vez para garantir
 que a CLI funciona.
 
+### Ente Auth
+
+O autenticador de TOTP vem do AUR, em `ente-auth-bin`, um pacote mantido pelo
+próprio time do Ente que extrai o `.deb` oficial do upstream. Ele traz as
+dependências que o app precisa (libsecret para o keyring, a ação do polkit
+para os diálogos do sistema) e instala o launcher, que aparece no menu de
+aplicativos como "Ente Auth".
+
+O passo também registra o handler do esquema `enteauth://`, que é o que
+permite importar um código direto de outro aplicativo.
+
+Como o AUR pode estar alguns patch releases atrás do upstream (o binário
+oficial sai em `github.com/ente-io/ente/releases`), se você quiser a versão
+mais nova dá para usar o AppImage oficial em
+`~/.local/share/ente/enteauth.AppImage` com o launcher correspondente em
+`~/.local/share/applications`.
+
 ### Tailscale
 
 O passo liga o serviço e aplica as preferências (`--accept-routes` e o
@@ -114,8 +132,9 @@ new-postinstall/
     ├── 10-neovim.sh
     ├── 20-browser.sh
     ├── 30-bitwarden.sh
-    ├── 40-tailscale.sh
-    └── 50-mongodb-compass.sh
+    ├── 40-ente-auth.sh
+    ├── 50-tailscale.sh
+    └── 60-mongodb-compass.sh
 ```
 
 Os números no nome dos scripts definem a ordem de execução. Para adicionar um

@@ -13,6 +13,7 @@ declare -a STEP_ORDER=(
   neovim
   browser
   bitwarden
+  ente-auth
   tailscale
   mongodb
 )
@@ -21,14 +22,16 @@ declare -A STEP_SCRIPT=(
   [neovim]="steps/10-neovim.sh"
   [browser]="steps/20-browser.sh"
   [bitwarden]="steps/30-bitwarden.sh"
-  [tailscale]="steps/40-tailscale.sh"
-  [mongodb]="steps/50-mongodb-compass.sh"
+  [ente-auth]="steps/40-ente-auth.sh"
+  [tailscale]="steps/50-tailscale.sh"
+  [mongodb]="steps/60-mongodb-compass.sh"
 )
 
 declare -A STEP_TITLE=(
   [neovim]="Neovim configuration"
   [browser]="Brave Origin browser"
   [bitwarden]="Bitwarden password manager"
+  [ente-auth]="Ente Auth authenticator"
   [tailscale]="Tailscale mesh VPN"
   [mongodb]="MongoDB Compass"
 )
