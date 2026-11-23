@@ -49,6 +49,7 @@ bash steps/40-tailscale.sh
 | `tailscale` | Instala o serviço do Tailscale, ajusta as preferências e o plugin da barra |
 | `mongodb` | Instala o MongoDB Compass e gera um launcher adapted à máquina |
 | `tmux` | Instala o tmux e aplica a config do repositório |
+| `fzf` | Pinta o fzf com as cores do tema do Omarchy |
 
 ### Neovim
 
@@ -197,6 +198,44 @@ baixo padrão (`#87afd7`), que destoam do terminal. Com o tema Tokyo Night, por
 exemplo, a lista passa a usar o fundo `#1a1b26`, o destaque `#7aa2f7` e a
 seleção `#292e42` do próprio tema — e a borda do popup usa o accent.
 
+### fzf
+
+O fzf tem o esquema de cores **fixo no código dele**: fundo cinza escuro
+(`#1c1c1c`) e destaque azul (`#87afd7`), que não têm nada a ver com o
+terminal. O passo `fzf` resolve as cores do tema e exporta o `FZF_DEFAULT_OPTS`
+para o sistema inteiro, então qualquer fzf — no shell, no tmux, dentro de
+outro programa — sai com a cara do tema.
+
+As cores vêm das chaves semânticas do tema (`background`, `foreground`,
+`accent`, `selection`, `muted`, `bright_foreground`), com cadeia de fallback
+por **outra chave de paleta** — `accent` → `blue` → `cyan`, por exemplo. Uma
+cor que o tema não define nunca vira um hex fixo: ela sai de outra chave do
+mesmo tema. E o que não resolver de jeito nenhum fica de fora das opções, e o
+fzf mantém o default dele para aquele elemento.
+
+Funciona em qualquer tema, claro ou escuro:
+
+| Tema | fundo | texto | destaque |
+| --- | --- | --- | --- |
+| Tokyo Night | `#1a1b26` | `#a9b1d6` | `#7aa2f7` |
+| Catppuccin | `#1e1e2e` | `#cdd6f4` | `#89b4fa` |
+| Nord | `#2e3440` | `#d8dee9` | `#81a1c1` |
+| Catppuccin Latte | `#eff1f5` | `#4c4f69` | `#1e66f5` |
+| White | `#ffffff` | `#000000` | `#6e6e6e` |
+
+A variável é publicada em três lugares, todos do Omarchy:
+
+| Arquivo | Quem lê |
+| --- | --- |
+| `~/.config/uwsm/env.d/90-omarchy-postinstall` | a sessão do uwsm (terminais e apps) |
+| `~/.config/environment.d/omarchy-postinstall.conf` | o ambiente do systemd --user |
+| `~/.bashrc` (bloco gerenciado) | os shells interativos |
+
+O bloco no `~/.bashrc` é delimitado por marcadores, então roda quantas vezes
+quiser sem duplicar nada, e sai de lá só apagando o bloco. Depois de rodar o
+passo, os programas novos já saem com a variável; para o shell que estiver
+aberto, um `exec bash` ou um terminal novo bastam.
+
 ### MongoDB Compass
 
 O pacote do AUR (`mongodb-compass-bin`) traz um launcher que não funciona em
@@ -211,6 +250,8 @@ sistema, mantendo tudo e trocando apenas a linha `Exec`. Em GPU virtual QXL
 new-postinstall/
 ├── install.sh          # ponto de entrada: argumentos, ordem e resumo
 ├── config/
+│   ├── fzf/
+│   │   └── fzf-theme.sh   # cores do fzf a partir do tema
 │   ├── tmux/
 │   │   └── tmux.conf   # config do tmux (versionada)
 │   └── tmux-sessionizer/
@@ -227,7 +268,8 @@ new-postinstall/
     ├── 40-ente-auth.sh
     ├── 50-tailscale.sh
     ├── 60-mongodb-compass.sh
-    └── 70-tmux.sh
+    ├── 70-tmux.sh
+    └── 80-fzf-theme.sh
 ```
 
 Os números no nome dos scripts definem a ordem de execução. Para adicionar um

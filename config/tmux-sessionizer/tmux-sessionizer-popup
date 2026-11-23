@@ -9,6 +9,7 @@
 set -Eeuo pipefail
 
 readonly SESSIONIZER="$HOME/.local/bin/tmux-sessionizer"
+readonly FZF_THEME_BIN="$HOME/.local/bin/omarchy-postinstall-fzf-opts"
 
 # A popup needs a client to be drawn on.
 if [[ -z "$(tmux list-clients 2>/dev/null)" ]]; then
@@ -16,31 +17,35 @@ if [[ -z "$(tmux list-clients 2>/dev/null)" ]]; then
   exit 1
 fi
 
-# Semantic colors of the current theme, with a neutral fallback.
+# The colors of the theme, with a chain of palette keys as fallback.
 theme_color() {
   local value=""
 
   value="$(omarchy-theme-color "$1" "$2" 2>/dev/null || true)"
-  printf '%s\n' "${value:-$2}"
+  [[ -n "$value" ]] && value="$(omarchy-theme-color "$3" "$1" 2>/dev/null || true)"
+  printf '%s\n' "$value"
 }
 
-background="$(theme_color background '#1a1b26')"
-foreground="$(theme_color foreground '#a9b1d6')"
-bright_foreground="$(theme_color bright_foreground '#c0caf5')"
-accent="$(theme_color accent '#7aa2f7')"
-selection="$(theme_color selection '#292e42')"
-muted="$(theme_color muted '#414868')"
+background="$(theme_color background dark_background darker_background)"
+foreground="$(theme_color foreground light_foreground dark_foreground)"
+accent="$(theme_color accent blue cyan)"
 
-fzf_colors="fg:${foreground},bg:${background},hl:${accent}"
-fzf_colors+=",fg+:${bright_foreground},bg+:${selection},hl+:${accent}"
-fzf_colors+=",info:${muted},prompt:${accent},pointer:${accent},spinner:${accent}"
-fzf_colors+=",border:${accent},query:${bright_foreground},disabled:${muted}"
-fzf_colors+=",gutter:${background},header:${accent},label:${muted}"
+# The fzf colors come from the same script the rest of the system uses.
+fzf_options="$("$FZF_THEME_BIN" 2>/dev/null || true)"
+[[ -n "$fzf_options" ]] || fzf_options="--color=base16"
+
+popup_style=""
+if [[ -n "$background" && -n "$foreground" ]]; then
+  popup_style="bg=${background},fg=${foreground}"
+fi
+
+popup_border=""
+[[ -n "$accent" ]] && popup_border="fg=${accent}"
 
 # The popup runs its command with the environment of the tmux server, so the
 # fzf colors travel with the command itself.
 tmux display-popup -E -k -w 60% -h 60% -T "Tmux Sessionizer" \
-  -s "bg=${background},fg=${foreground}" \
-  -S "fg=${accent}" \
-  -e "FZF_DEFAULT_OPTS=--color=${fzf_colors}" \
+  ${popup_style:+-s "$popup_style"} \
+  ${popup_border:+-S "$popup_border"} \
+  -e "FZF_DEFAULT_OPTS=${fzf_options}" \
   "$SESSIONIZER"

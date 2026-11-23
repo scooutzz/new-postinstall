@@ -193,7 +193,34 @@ update_git_checkout() {
   git -C "$directory" pull --ff-only --quiet || warn "Could not update $directory"
 }
 
-# Find the desktop entry id of an installed application by name.
+# Add or replace a managed block in a file. The block is delimited by markers,
+# so it can be updated without touching anything else in the file, and it can
+# be removed by deleting the block.
+write_managed_block() {
+  local file="$1"
+  local content="$2"
+  local begin="# >>> omarchy-postinstall >>>"
+  local end="# <<< omarchy-postinstall <<<"
+  local temporary
+
+  mkdir -p -- "$(dirname -- "$file")"
+  [[ -f "$file" ]] || touch -- "$file"
+
+  temporary="$(mktemp)"
+
+  # Drop the previous block and the blank lines it left behind.
+  sed "\|^$begin\$|,\|^$end\$|d" "$file" |
+    awk '{ lines[NR] = $0 } END { last = NR; while (last > 0 && lines[last] == "") last--; for (i = 1; i <= last; i++) print lines[i] }' \
+      >"$temporary"
+
+  printf '\n%s\n%s\n%s\n' "$begin" "$content" "$end" >>"$temporary"
+
+  # Writing through the original file keeps its permissions and ownership.
+  cat "$temporary" >"$file"
+  rm -f -- "$temporary"
+}
+
+# The desktop entry id of an installed application by name.
 desktop_id_for() {
   local pattern="$1"
   local file name

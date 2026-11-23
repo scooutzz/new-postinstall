@@ -17,6 +17,7 @@ declare -a STEP_ORDER=(
   tailscale
   mongodb
   tmux
+  fzf
 )
 
 declare -A STEP_SCRIPT=(
@@ -27,6 +28,7 @@ declare -A STEP_SCRIPT=(
   [tailscale]="steps/50-tailscale.sh"
   [mongodb]="steps/60-mongodb-compass.sh"
   [tmux]="steps/70-tmux.sh"
+  [fzf]="steps/80-fzf-theme.sh"
 )
 
 declare -A STEP_TITLE=(
@@ -37,6 +39,7 @@ declare -A STEP_TITLE=(
   [tailscale]="Tailscale mesh VPN"
   [mongodb]="MongoDB Compass"
   [tmux]="tmux configuration"
+  [fzf]="fzf colors"
 )
 
 # Filled in while the steps run.
