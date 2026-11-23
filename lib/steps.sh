@@ -16,6 +16,7 @@ declare -a STEP_ORDER=(
   ente-auth
   tailscale
   mongodb
+  tmux
 )
 
 declare -A STEP_SCRIPT=(
@@ -25,6 +26,7 @@ declare -A STEP_SCRIPT=(
   [ente-auth]="steps/40-ente-auth.sh"
   [tailscale]="steps/50-tailscale.sh"
   [mongodb]="steps/60-mongodb-compass.sh"
+  [tmux]="steps/70-tmux.sh"
 )
 
 declare -A STEP_TITLE=(
@@ -34,6 +36,7 @@ declare -A STEP_TITLE=(
   [ente-auth]="Ente Auth authenticator"
   [tailscale]="Tailscale mesh VPN"
   [mongodb]="MongoDB Compass"
+  [tmux]="tmux configuration"
 )
 
 # Filled in while the steps run.

@@ -48,6 +48,7 @@ bash steps/40-tailscale.sh
 | `ente-auth` | Instala o Ente Auth, o autenticador de TOTP |
 | `tailscale` | Instala o serviço do Tailscale, ajusta as preferências e o plugin da barra |
 | `mongodb` | Instala o MongoDB Compass e gera um launcher adapted à máquina |
+| `tmux` | Instala o tmux e aplica a config do repositório |
 
 ### Neovim
 
@@ -112,6 +113,49 @@ comando para terminar:
 sudo tailscale up
 ```
 
+### tmux
+
+A config mora no repositório, em `config/tmux/tmux.conf`, e
+`~/.config/tmux/tmux.conf` é um link para lá. Para mudar as binds ou o tema,
+edita o arquivo do repositório e recarrega:
+
+```bash
+omarchy restart tmux      # ou prefix + q dentro do tmux
+```
+
+O que já está no ar (prefixo `C-a`, foco com `C-h/j/k/l`, resize com
+`C-M-h/j/k/l`, `M-0` indo para a janela 10 e `window-status-current-style`
+sem sublinhado) veio da sua config editada — ela foi copiada para o repositório
+e o arquivo original ficou preservado como
+`~/.config/tmux/tmux.conf.bak.<data>`.
+
+**Sobre o tema.** As cores do status e das bordas seguem o tema do terminal
+porque a config usa `terminal-overrides ",*:RGB"` — o tmux lê a paleta do
+terminal, que o Omarchy troca junto com o tema. Só que o
+`omarchy-theme-set-tmux` sobrescreve em tempo de execução três opções
+sempre que o tema muda: `window-style`, `window-active-style` e
+`cursor-colour`. Se você mexer nelas na config, o Omarchy ganha na próxima
+troca de tema (e só enquanto houver um servidor tmux rodando).
+
+**Cuidado com `omarchy refresh tmux`.** Ele copia o padrão do Omarchy por
+cima do arquivo, e como o destino é um link, a cópia atravessa o link e
+substitui o arquivo do repositório. O `.bak` do próprio Omarchy guarda a sua
+versão, mas o mais simples é restaurar pelo git:
+
+```bash
+git -C ~/new-postinstall checkout config/tmux/tmux.conf
+```
+
+**Plugins.** O passo lê as declarações `@plugin` da config e instala o que
+estiver lá com o TPM, que é o gerenciador do próprio tmux:
+
+```tmux
+set -g @plugin 'tmux-plugins/tpm'
+set -g @plugin 'christoomey/vim-tmux-navigator'
+```
+
+Depois é só rodar `./install.sh --only tmux` de novo.
+
 ### MongoDB Compass
 
 O pacote do AUR (`mongodb-compass-bin`) traz um launcher que não funciona em
@@ -125,6 +169,9 @@ sistema, mantendo tudo e trocando apenas a linha `Exec`. Em GPU virtual QXL
 ```
 new-postinstall/
 ├── install.sh          # ponto de entrada: argumentos, ordem e resumo
+├── config/
+│   └── tmux/
+│       └── tmux.conf   # config do tmux (versionada)
 ├── lib/
 │   ├── common.sh       # helpers (log, backup, symlink, git, pacotes)
 │   └── steps.sh        # registro dos passos e o runner
@@ -134,7 +181,8 @@ new-postinstall/
     ├── 30-bitwarden.sh
     ├── 40-ente-auth.sh
     ├── 50-tailscale.sh
-    └── 60-mongodb-compass.sh
+    ├── 60-mongodb-compass.sh
+    └── 70-tmux.sh
 ```
 
 Os números no nome dos scripts definem a ordem de execução. Para adicionar um
