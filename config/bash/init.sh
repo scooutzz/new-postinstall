@@ -1,0 +1,40 @@
+# The settings of ble.sh, the line editor of bash.
+#
+# ble.sh replaces the readline of bash with a line editor of its own, and that
+# is what makes the syntax highlighting and the auto-suggestion possible:
+# readline cannot color the line being typed.
+#
+# This file is loaded by ble.sh at the end of the shell setup, so the prompt
+# (starship) and the completions are already in place when it takes over.
+
+# The fzf widgets of the Omarchy setup, wired into ble.sh. Without this, Ctrl-R
+# stops being the fzf history search.
+_ble_contrib_fzf_base=/usr/share/fzf
+ble-import contrib/integration/fzf-key-bindings
+
+# The auto-suggestion is the plain ghost text of zsh-autosuggestions: the rest
+# of the history command that matches what was typed, dimmed, with no menu.
+# These are the defaults of ble.sh, set here so they survive a change of them.
+bleopt complete_auto_menu=''
+bleopt complete_auto_history=1
+
+# The syntax highlighting of zsh-syntax-highlighting. Also the default.
+bleopt highlight_syntax=1
+
+# History navigation with the keys of vim. The arrows keep the prefix search of
+# the Omarchy inputrc, and these do the same. The keymap names are the ones of
+# the pinned version of ble.sh.
+for keymap in emacs vi_imap; do
+  ble-bind -m "$keymap" -f 'C-p' 'history-search-backward'
+  ble-bind -m "$keymap" -f 'C-n' 'history-search-forward'
+  ble-bind -m "$keymap" -f 'M-up' 'history-search-backward'
+  ble-bind -m "$keymap" -f 'M-down' 'history-search-forward'
+done
+
+# The suggestion is accepted with the right arrow, Ctrl-F, Ctrl-E or End, and
+# the next word is accepted with Alt-F. Those are the defaults of ble.sh, the
+# same keys zsh-autosuggestions uses.
+#
+# The vi editing mode gives h, j, k and l in the command line. Uncomment it to
+# turn it on.
+# set -o vi

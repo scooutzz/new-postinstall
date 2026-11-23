@@ -1,3 +1,6 @@
 # Backups created by the installers.
 *.bak.*
 *.bak.*.*
+
+# Criado pelo language server do Lua, nao faz parte da configuracao.
+config/hypr/.luarc.json

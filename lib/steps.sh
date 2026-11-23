@@ -10,8 +10,11 @@
 # exactly which parts worked.
 
 declare -a STEP_ORDER=(
+  remove-preinstalls
   neovim
   browser
+  shell
+  install-apps
   bitwarden
   ente-auth
   tailscale
@@ -22,8 +25,11 @@ declare -a STEP_ORDER=(
 )
 
 declare -A STEP_SCRIPT=(
+  [remove-preinstalls]="steps/05-remove-preinstalls.sh"
   [neovim]="steps/10-neovim.sh"
   [browser]="steps/20-browser.sh"
+  [shell]="steps/25-shell.sh"
+  [install-apps]="steps/15-install-apps.sh"
   [bitwarden]="steps/30-bitwarden.sh"
   [ente-auth]="steps/40-ente-auth.sh"
   [tailscale]="steps/50-tailscale.sh"
@@ -34,8 +40,11 @@ declare -A STEP_SCRIPT=(
 )
 
 declare -A STEP_TITLE=(
+  [remove-preinstalls]="Remove the preinstalled applications"
   [neovim]="Neovim configuration"
   [browser]="Brave Origin browser"
+  [shell]="Shell line editor"
+  [install-apps]="Applications"
   [bitwarden]="Bitwarden password manager"
   [ente-auth]="Ente Auth authenticator"
   [tailscale]="Tailscale mesh VPN"

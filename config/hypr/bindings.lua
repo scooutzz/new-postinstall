@@ -17,7 +17,7 @@
 
 -- Change an existing binding. o.rebind takes the same arguments as o.bind.
 -- This example replaces the default file manager with Flea.
-o.rebind("SUPER + SHIFT + F", "File manager", { launch = "flea" })
+-- o.rebind("SUPER + SHIFT + F", "File manager", { launch = "flea" })
 
 local mainMod = "SUPER"
 
@@ -49,7 +49,22 @@ end
 
 hl.unbind(mainMod .. " + W")
 
-hl.unbind("SUPER + SHIFT + SLASH")
-o.bind(mainMod .. " + SHIFT + SLASH", "Keybindings", "omarchy-menu-keybindings")
+o.rebind(mainMod .. " + SHIFT + SLASH", "Keybindings", "omarchy-menu-keybindings")
 
-o.bind(mainMod .. " + ALT + L", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
+o.rebind(mainMod .. " + ALT + L", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
+
+o.bind(mainMod .. " + SHIFT + Q", "Calculator", "omacalc")
+o.bind(mainMod .. " + SHIFT + W", "Omawrite", { launch = "omawrite" })
+o.bind(mainMod .. " + SHIFT + ALT + M", "Music TUI", { tui = "cliamp", focus = true })
+o.bind(mainMod .. " + SHIFT + ALT + G", "WhatsApp", { webapp = "https://web.whatsapp.com/", focus = true })
+
+-- flea --default: begin. Written by `flea --default`; `flea --default off` removes the block whole.
+hl.unbind("SUPER + SHIFT + F")
+o.bind("SUPER + SHIFT + F", "File manager", { launch = "flea --gui" })
+hl.unbind("SUPER + ALT + SHIFT + F")
+o.bind("SUPER + ALT + SHIFT + F", "File manager (cwd)", { launch = 'flea --gui "$(omarchy-cmd-terminal-cwd)"' })
+-- flea --default: end.
+
+-- flea --picker: begin. Written by `flea --picker`; `flea --picker off` removes the block whole.
+o.window("com.thisisgm.flea.picker", { tag = "+floating-window" })
+-- flea --picker: end.

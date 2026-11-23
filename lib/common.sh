@@ -193,6 +193,25 @@ update_git_checkout() {
   git -C "$directory" pull --ff-only --quiet || warn "Could not update $directory"
 }
 
+# Ask the user to confirm. OMARCHY_POSTINSTALL_ASSUME_YES skips the question,
+# for a run that cannot ask.
+confirm() {
+  local question="$1"
+  local answer=""
+
+  if [[ ${OMARCHY_POSTINSTALL_ASSUME_YES:-} == "1" ]]; then
+    return 0
+  fi
+
+  if has_cmd gum; then
+    gum confirm --affirmative "Yes" --negative "No" "$question"
+    return
+  fi
+
+  read -r -p "$question [y/N] " answer
+  [[ $answer == [yY] || $answer == [yY][eE][sS] ]]
+}
+
 # Add or replace a managed block in a file. The block is delimited by markers,
 # so it can be updated without touching anything else in the file, and it can
 # be removed by deleting the block.

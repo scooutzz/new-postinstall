@@ -44,6 +44,7 @@ bash steps/40-tailscale.sh
 | --- | --- |
 | `neovim` | Instala o Neovim e a config de `github.com/scooutzz/nvim` |
 | `browser` | Instala o Brave Origin e define como navegador padrão |
+| `shell` | Instala o ble.sh, o line editor do bash |
 | `bitwarden` | Instala o Bitwarden (app) e a CLI via mise |
 | `ente-auth` | Instala o Ente Auth, o autenticador de TOTP |
 | `tailscale` | Instala o serviço do Tailscale, ajusta as preferências e o plugin da barra |
@@ -114,6 +115,56 @@ comando para terminar:
 ```bash
 sudo tailscale up
 ```
+
+### Shell (bash)
+
+O shell continua sendo o **bash padrão do Omarchy**, sem fork nenhum: o
+`~/.bashrc` de fábrica, com o prompt do starship, o zoxide, o mise e o fzf. O
+postinstall só acrescenta um bloco gerenciado no final dele.
+
+O que entra é o **ble.sh**, um line editor escrito em bash. Ele existe por um
+motivo técnico: o **readline não consegue colorir a linha que está sendo
+digitada** — os marcadores invisíveis do readline (`\001`/`\002`) saem
+literais no buffer. Syntax highlighting em bash, portanto, exige trocar o line
+editor. O ble.sh traz o do `zsh-syntax-highlighting` e o do
+`zsh-autosuggestions`:
+
+- a **sugestão** aparece em cinza depois do cursor, sem menu nenhum (é o
+  `complete_auto_menu` do ble.sh, que vem vazio de propósito);
+- o **highlighting** colore o comando enquanto você digita;
+- as cores seguem a paleta do terminal, então acompanham o tema do Omarchy.
+
+O que fica igual ao padrão:
+
+| Tecla | O que faz | Veio de |
+| --- | --- | --- |
+| `TAB` | menu-complete | inputrc do Omarchy ✓ |
+| `↑` `↓` | histórico por prefixo | inputrc do Omarchy ✓ |
+| `C-r` | histórico com fzf | setup do Omarchy ✓ |
+
+E o que o postinstall acrescenta:
+
+| Tecla | O que faz |
+| --- | --- |
+| `C-p` / `C-n` | histórico como `↑`/`↓`, com busca por prefixo |
+| `M-↑` / `M-↓` | idem |
+| `→` `C-f` `C-e` `End` | aceita a sugestão |
+| `M-f` | aceita a próxima palavra da sugestão |
+
+O `C-p`/`C-n` e o `M-↑`/`M-↓` fazem a busca por prefixo, igual às setas. As
+teclas de aceitar a sugestão já eram as do `zsh-autosuggestions`.
+
+**Custo:** +16 ms na abertura do shell (medido: 78 ms → 94 ms). O ble.sh é
+baixado uma vez, com a versão e o sha256 fixados no passo, e o contrib que faz
+a ponte com o fzf vem junto na mesma versão.
+
+```bash
+# Ver o que o ble.sh está fazendo
+ble-bind --list | head
+```
+
+Para o **modo vi** (`h` `j` `k` `l` na linha de comando), descomente o
+`set -o vi` no `config/bash/init.sh` e rode o passo de novo.
 
 ### tmux
 
@@ -313,6 +364,8 @@ sistema, mantendo tudo e trocando apenas a linha `Exec`. Em GPU virtual QXL
 new-postinstall/
 ├── install.sh          # ponto de entrada: argumentos, ordem e resumo
 ├── config/
+│   ├── bash/
+│   │   └── init.sh       # as opções do ble.sh e as binds
 │   ├── fzf/
 │   │   └── fzf-theme.sh   # cores do fzf a partir do tema
 │   ├── hypr/
@@ -328,8 +381,11 @@ new-postinstall/
 │   ├── common.sh       # helpers (log, backup, symlink, git, pacotes)
 │   └── steps.sh        # registro dos passos e o runner
 └── steps/
+    ├── 05-remove-preinstalls.sh
     ├── 10-neovim.sh
+    ├── 15-install-apps.sh
     ├── 20-browser.sh
+    ├── 25-shell.sh
     ├── 30-bitwarden.sh
     ├── 40-ente-auth.sh
     ├── 50-tailscale.sh
