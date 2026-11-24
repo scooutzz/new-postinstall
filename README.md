@@ -185,6 +185,13 @@ vermelho (`bg=203`) e usa cores que não têm nada a ver com as do plugin. O
 | comentário | `fg=black,bold` |
 | o resto | a cor normal do prompt |
 
+O ble.sh não sabe distinguir um comando que existe de um que não existe: a
+palavra do comando vai sempre para a face `syntax_command`. Para ficar igual
+ao plugin, o `init.sh` olha a primeira palavra da linha quando ela termina
+(o espaço que vem depois) e pinta de vermelho o que não existe no `PATH`. A
+busca é o builtin `command`, então nenhum processo é criado, e o resultado
+fica guardado para não repetir a busca a cada tecla.
+
 Nenhuma dessas cores tem fundo, então nada é desenhado por cima do terminal.
 O ble.sh ainda tinha o highlighting de nome de arquivo e de variável, com
 fundos próprios; o plugin do zsh não coloriza nenhum dos dois, então foram

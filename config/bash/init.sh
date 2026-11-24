@@ -42,19 +42,13 @@ ble-face -s syntax_varname 'none'
 ble-face -s syntax_delimiter 'none'
 ble-face -s syntax_param_expansion 'none'
 ble-face -s syntax_history_expansion 'fg=blue'   # history-expansion
-ble-face -s syntax_function_name 'fg=green'       # arg0
+ble-face -s syntax_function_name 'fg=green'      # arg0
 ble-face -s syntax_comment 'fg=black,bold'       # comment
 ble-face -s syntax_brace 'none'
 ble-face -s syntax_glob 'fg=blue'                # globbing
 ble-face -s syntax_tilde 'none'
 ble-face -s syntax_document 'none'
 ble-face -s syntax_document_begin 'none'
-
-# The face of the line that filters a completion menu belongs to the completion
-# module, which is loaded on demand. Setting it before that would fail, so it
-# waits for the module to arrive.
-blehook/eval-after-load complete \
-  'ble-face -s menu_filter_input "bg=none,fg=default"'
 
 # zsh-syntax-highlighting colors no file name and no variable on its own. ble.sh
 # does, with faces that carry a background of their own.
@@ -63,6 +57,12 @@ bleopt highlight_variable=
 
 # The syntax highlighting of zsh-syntax-highlighting. Also the default.
 bleopt highlight_syntax=1
+
+# The face of the line that filters a completion menu belongs to the completion
+# module, which is loaded on demand. Setting it before that would fail, so it
+# waits for the module to arrive.
+blehook/eval-after-load complete \
+  'ble-face -s menu_filter_input "bg=none,fg=default"'
 
 # History navigation with the keys of vim. The arrows keep the prefix search of
 # the Omarchy inputrc, and these do the same. The keymap names are the ones of
@@ -73,6 +73,53 @@ for keymap in emacs vi_imap; do
   ble-bind -m "$keymap" -f 'M-up' 'history-search-backward'
   ble-bind -m "$keymap" -f 'M-down' 'history-search-forward'
 done
+
+# The plugin paints a command that does not exist in red. ble.sh has no such
+# check, so the first word of the line is looked up when the word ends, the
+# same moment the plugin decides it. The lookup is the command builtin, so no
+# process is started.
+_ble_checked_command=
+
+set_command_face() {
+  local word="$1"
+
+  [[ -n "$word" && "$word" != "$_ble_checked_command" ]] || return 0
+  _ble_checked_command="$word"
+
+  if command -v -- "$word" >/dev/null 2>&1; then
+    ble-face -s syntax_command 'fg=green'
+  else
+    ble-face -s syntax_command 'fg=red,bold'
+  fi
+}
+
+update_command_face() {
+  local line="${_ble_edit_str:-$READLINE_LINE}"
+  local word
+
+  # The word has to be finished. The plugin decides on the delimiter that
+  # follows it, and not before, so the command does not turn red while it is
+  # being typed.
+  [[ "$line" == *[[:space:]]* ]] || return 0
+
+  word="${line%%[[:space:]]*}"
+  set_command_face "$word"
+}
+
+# The keymap of ble.sh runs a widget after every key. That is where the command
+# is looked up: the word ends with the space that follows it, and the line is
+# repainted right after, so the command turns red right away. The original
+# widget is kept under another name and called first.
+#
+# A binding for the space key itself would not work: the keymap of ble.sh is
+# loaded after this file and takes the key.
+blehook/eval-after-load keymap_emacs '
+  eval "$(declare -f ble/widget/emacs/__after_widget__ |
+    sed "1s/^function /function ble\/widget\/emacs\/__after_widget__.original /")"
+  ble/widget/emacs/__after_widget__() {
+    ble/widget/emacs/__after_widget__.original "$@"
+    update_command_face
+  }'
 
 # The suggestion is accepted with the right arrow, Ctrl-F, Ctrl-E or End, and
 # the next word is accepted with Alt-F. Those are the defaults of ble.sh, the

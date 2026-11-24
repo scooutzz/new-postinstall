@@ -121,10 +121,15 @@ expect_color 'palavra entre aspas em amarelo' "${ESC}[0;93m" "$output"
 expect_color 'glob em azul' "${ESC}[0;94m" "$output"
 expect_color 'comentario em bold preto' "${ESC}[0;1;30m" "$output"
 
-# The command word takes the arg0 style of the plugin, which is green.
-output_cmd="$(shell_output 'clear')"
+# The command word takes the arg0 style of the plugin, which is green, and a
+# command that does not exist takes the unknown-token style, which is red.
+output_known="$(shell_output 'clear ')"
 
-expect_color 'comando em verde' "${ESC}[0;32m" "$output_cmd"
+expect_color 'comando em verde' "${ESC}[0;32m" "$output_known"
+
+output_unknown="$(shell_output 'zzz-comando-que-nao-existe ')"
+
+expect_color 'comando desconhecido em bold vermelho' "${ESC}[0;1;91m" "$output_unknown"
 
 printf '\n== 4. as binds ==\n'
 
