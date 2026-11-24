@@ -126,130 +126,26 @@ O que entra é o **ble.sh**, um line editor escrito em bash. Ele existe por um
 motivo técnico: o **readline não consegue colorir a linha que está sendo
 digitada** — os marcadores invisíveis do readline (`\001`/`\002`) saem
 literais no buffer. Syntax highlighting em bash, portanto, exige trocar o line
-editor. O ble.sh traz o do `zsh-syntax-highlighting` e o do
-`zsh-autosuggestions`:
+editor.
 
-- a **sugestão** aparece em cinza depois do cursor, sem menu nenhum (é o
-  `complete_auto_menu` do ble.sh, que vem vazio de propósito);
+O ble.sh é usado **exatamente como ele vem**: nenhuma face, bind ou opção é
+alterada. O `config/bash/init.sh` existe só para ser o lugar onde uma
+customização vai, quando houver uma — hoje ele não mexe em nada.
+
+O que o ble.sh traz de fábrica:
+
 - o **highlighting** colore o comando enquanto você digita;
-- as cores seguem a paleta do terminal, então acompanham o tema do Omarchy.
+- a **sugestão** aparece depois do cursor, no estilo do `zsh-autosuggestions`
+  (cinza, com o resto da linha completada ao apertar a seta para a direita);
+- as teclas do inputrc do Omarchy continuam valendo: `TAB` completa com menu,
+  `↑`/`↓` procuram no histórico por prefixo.
 
-O que fica igual ao padrão:
+O `C-r` deixa de ser a busca do fzf e passa a ser a busca invertida do
+próprio ble.sh, porque a integração do fzf também não está no caminho.
 
-| Tecla | O que faz | Veio de |
-| --- | --- | --- |
-| `TAB` | menu-complete | inputrc do Omarchy ✓ |
-| `↑` `↓` | histórico por prefixo | inputrc do Omarchy ✓ |
-| `C-r` | histórico com fzf | setup do Omarchy ✓ |
-
-E o que o postinstall acrescenta:
-
-| Tecla | O que faz |
-| --- | --- |
-| `C-p` / `C-n` | histórico como `↑`/`↓`, com busca por prefixo |
-| `M-↑` / `M-↓` | idem |
-| `→` `C-f` `C-e` `End` | aceita a sugestão |
-| `M-f` | aceita a próxima palavra da sugestão |
-
-O `C-p`/`C-n` e o `M-↑`/`M-↓` fazem a busca por prefixo, igual às setas. As
-teclas de aceitar a sugestão já eram as do `zsh-autosuggestions`.
-
-**A sugestão não tem fundo.** O padrão do ble.sh desenha ela num retângulo
-cinza claro (`bg=254`), que ignora o tema e tapa opaco o que estiver atrás do
-terminal. Aqui ela é só um texto dim, sem fundo, como o `zsh-autosuggestions`
-faz — e num terminal transparente o wallpaper aparece por trás:
-
-```bash
-ble-face -s auto_complete 'bg=none,fg=8'
-```
-
-O `fg=8` é o cinza apagado do tema (a paleta do terminal), então acompanha a
-troca de tema sozinho.
-
-**O highlighting é o do `zsh-syntax-highlighting`, face a face, e sem nenhum
-fundo.** O padrão do ble.sh pinta o comando desconhecido num retângulo
-vermelho (`bg=203`) e usa cores que não têm nada a ver com as do plugin. O
-`config/bash/init.sh` troca todas as faces pela tabela padrão do
-`zsh-syntax-highlighting`:
-
-| Elemento | Cor (padrão do plugin) |
-| --- | --- |
-| comando | `fg=green` (o estilo `arg0` do plugin) |
-| comando desconhecido | `fg=red,bold` |
-| builtin, alias, função | `fg=green` (o `arg0` também) |
-| palavra reservada (`if`, `then`…) | `fg=yellow` |
-| diretório | `fg=green,underline` |
-| palavra entre aspas | `fg=yellow` |
-| `$(...)`, `` `...` `` | `fg=magenta` |
-| `"$variavel"` | `fg=cyan` |
-| glob (`*.txt`) | `fg=blue` |
-| expansão de histórico (`!!`) | `fg=blue` |
-| comentário | `fg=black,bold` |
-| o resto | a cor normal do prompt |
-
-Duas coisas que o plugin faz e o ble.sh não, e que valem um ajuste:
-
-- **A palavra que ainda está sendo digitada fica na cor normal.** O plugin
-  não decide nada sobre o texto antes do cursor; o ble.sh pintaria o comando
-  de verde desde a primeira letra. Aqui a face do comando só é mudada quando a
-  palavra termina.
-- **Builtin, alias, função e palavra reservada têm a mesma cor.** O ble.sh dá
-  uma cor para cada um deles (o builtin é vermelho, o alias é ciano, a função
-  é roxa, a palavra reservada é azul); no plugin, builtin, alias e função caem
-  todas no `arg0` (verde) e só a palavra reservada fica amarelada.
-
-O ble.sh não sabe distinguir um comando que existe de um que não existe: a
-palavra do comando vai sempre para a face `syntax_command`. Para ficar igual
-ao plugin, o `init.sh` olha a primeira palavra da linha quando ela termina
-(o espaço que vem depois) e pinta de vermelho o que não existe no `PATH`. A
-busca é o builtin `command`, então nenhum processo é criado, e o resultado
-fica guardado para não repetir a busca a cada tecla.
-
-Nenhuma dessas cores tem fundo, então nada é desenhado por cima do terminal.
-O ble.sh ainda tinha o highlighting de nome de arquivo e de variável, com
-fundos próprios; o plugin do zsh não coloriza nenhum dos dois, então foram
-desligados (`bleopt highlight_filename=`, `bleopt highlight_variable=`).
-
-Uma face é a exceção: a do filtro do menu de completamento pertence ao módulo
-de completion, que só carrega quando alguém aperta TAB. Definir ela antes
-falha com `face not found`, então ela espera o módulo com
-`blehook/eval-after-load complete`.
-
-### Testes
-
-O shell é a parte mais delicada do postinstall, então ele tem um teste
-próprio, que abre um shell de verdade e olha o que ele desenha:
-
-```bash
-bash tests/shell-check.sh
-```
-
-Ele confere se o shell abre sem erro do ble.sh, se nenhuma cor de fundo
-aparece na linha, no menu de completação ou na sugestão, se as cores do
-`zsh-syntax-highlighting` saem como esperado, se nenhuma bind ficou sem
-ligação e se a configuração não pede nenhum fundo.
-
-Para o **terminal** ficar transparente de verdade (e não só a sugestão), o
-Omarchy tem o modo "glass": copie o toggle para o estado do usuário e o tema
-aplica o fundo see-through no foot.
-
-```bash
-cp /usr/share/omarchy/default/hypr/toggles/window-glassy.lua \
-   ~/.local/state/omarchy/toggles/hypr/
-omarchy theme set "$(omarchy theme current)"
-```
-
-**Custo:** +16 ms na abertura do shell (medido: 78 ms → 94 ms). O ble.sh é
-baixado uma vez, com a versão e o sha256 fixados no passo, e o contrib que faz
-a ponte com o fzf vem junto na mesma versão.
-
-```bash
-# Ver o que o ble.sh está fazendo
-ble-bind --list | head
-```
-
-Para o **modo vi** (`h` `j` `k` `l` na linha de comando), descomente o
-`set -o vi` no `config/bash/init.sh` e rode o passo de novo.
+O visual é o do ble.sh: o comando conhecido fica em verde, o comando que não
+existe aparece num retângulo vermelho e a sugestão num retângulo cinza claro.
+São os fundos que o ble.sh desenha por padrão.
 
 ### tmux
 
