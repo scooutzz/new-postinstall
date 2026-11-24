@@ -189,6 +189,25 @@ O ble.sh ainda tinha o highlighting de nome de arquivo e de variável, com
 fundos próprios; o plugin do zsh não coloriza nenhum dos dois, então foram
 desligados (`bleopt highlight_filename=`, `bleopt highlight_variable=`).
 
+Uma face é a exceção: a do filtro do menu de completamento pertence ao módulo
+de completion, que só carrega quando alguém aperta TAB. Definir ela antes
+falha com `face not found`, então ela espera o módulo com
+`blehook/eval-after-load complete`.
+
+### Testes
+
+O shell é a parte mais delicada do postinstall, então ele tem um teste
+próprio, que abre um shell de verdade e olha o que ele desenha:
+
+```bash
+bash tests/shell-check.sh
+```
+
+Ele confere se o shell abre sem erro do ble.sh, se nenhuma cor de fundo
+aparece na linha, no menu de completação ou na sugestão, se as cores do
+`zsh-syntax-highlighting` saem como esperado, se nenhuma bind ficou sem
+ligação e se a configuração não pede nenhum fundo.
+
 Para o **terminal** ficar transparente de verdade (e não só a sugestão), o
 Omarchy tem o modo "glass": copie o toggle para o estado do usuário e o tema
 aplica o fundo see-through no foot.
@@ -425,19 +444,21 @@ new-postinstall/
 ├── lib/
 │   ├── common.sh       # helpers (log, backup, symlink, git, pacotes)
 │   └── steps.sh        # registro dos passos e o runner
-└── steps/
-    ├── 05-remove-preinstalls.sh
-    ├── 10-neovim.sh
-    ├── 15-install-apps.sh
-    ├── 20-browser.sh
-    ├── 25-shell.sh
-    ├── 30-bitwarden.sh
-    ├── 40-ente-auth.sh
-    ├── 50-tailscale.sh
-    ├── 60-mongodb-compass.sh
-    ├── 70-tmux.sh
-    ├── 80-fzf-theme.sh
-    └── 90-hyprland.sh
+├── steps/
+│   ├── 05-remove-preinstalls.sh
+│   ├── 10-neovim.sh
+│   ├── 15-install-apps.sh
+│   ├── 20-browser.sh
+│   ├── 25-shell.sh
+│   ├── 30-bitwarden.sh
+│   ├── 40-ente-auth.sh
+│   ├── 50-tailscale.sh
+│   ├── 60-mongodb-compass.sh
+│   ├── 70-tmux.sh
+│   ├── 80-fzf-theme.sh
+│   └── 90-hyprland.sh
+└── tests/
+    └── shell-check.sh  # o shell abre, sem erro e sem cor de fundo
 ```
 
 Os números no nome dos scripts definem a ordem de execução. Para adicionar um

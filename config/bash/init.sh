@@ -27,7 +27,6 @@ ble-face -s region_insert 'fg=12,bg=none'
 ble-face -s region 'bg=none,fg=8'
 ble-face -s region_match 'bg=none,fg=8'
 ble-face -s region_target 'bg=none,fg=8'
-ble-face -s menu_filter_input 'bg=none,fg=default'
 
 # The colors of zsh-syntax-highlighting, with no background at all: every
 # token is painted in the foreground color, so nothing covers what is behind
@@ -50,6 +49,12 @@ ble-face -s syntax_glob 'fg=blue'                # globbing
 ble-face -s syntax_tilde 'none'
 ble-face -s syntax_document 'none'
 ble-face -s syntax_document_begin 'none'
+
+# The face of the line that filters a completion menu belongs to the completion
+# module, which is loaded on demand. Setting it before that would fail, so it
+# waits for the module to arrive.
+blehook/eval-after-load complete \
+  'ble-face -s menu_filter_input "bg=none,fg=default"'
 
 # zsh-syntax-highlighting colors no file name and no variable on its own. ble.sh
 # does, with faces that carry a background of their own.

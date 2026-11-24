@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Check the shell setup: no errors on load, no background colors, the binds.
+#
+# Run it from the repository root:
+#   bash tests/shell-check.sh
+set -uo pipefail
+
+readonly ESC=$'\033'
+readonly ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+
+failures=0
+
+fail() {
+  printf 'FAIL: %s\n' "$*"
+  failures=$((failures + 1))
+}
+
+ok() {
+  printf 'ok  : %s\n' "$*"
+}
+
+# A shell that starts, types the given keys and reports everything it printed.
+shell_output() {
+  {
+    printf '%s\n' "$1"
+    printf 'exit\n'
+  } |
+    script -qec 'bash -i' /dev/null 2>&1 |
+    tr -d '\r'
+}
+
+# The background colors in what the shell painted.
+backgrounds_in() {
+  printf '%s\n' "$1" |
+    grep -aoE "${ESC}\[[0-9;]*48;[0-9;]*m" |
+    sort -u || true
+}
+
+printf '== 1. o shell abre sem erro ==\n'
+
+output="$(shell_output 'exit')"
+
+errors="$(printf '%s\n' "$output" | grep -aE '^ble-(face|bind|opt|hook|util|widget):' || true)"
+
+if [[ -n "$errors" ]]; then
+  printf '%s\n' "$errors"
+  fail "o shell reportou erros ao carregar"
+else
+  ok "nenhum erro do ble.sh ao carregar"
+fi
+
+version="$(printf 'echo BLED=${BLE_VERSION:-}\nexit\n' |
+  script -qec 'bash -i' /dev/null 2>/dev/null |
+  tr -d '\r' |
+  grep -aoE 'BLED=[0-9][^[:space:]]*' |
+  head -1 |
+  cut -d= -f2 || true)"
+
+if [[ -n "$version" ]]; then
+  ok "o ble.sh carregou (versao $version)"
+else
+  fail "o ble.sh nao carregou"
+fi
+
+printf '\n== 2. nenhuma cor de fundo em lugar nenhum ==\n'
+
+# A line with one of everything the highlighter knows.
+probe='tm "texto" $HOME *.txt # nota `cmd` $(out) !!'
+
+for label in 'a linha' 'o menu de completacao' 'a sugestao'; do
+  case "$label" in
+    'a linha') output="$(shell_output "$probe")" ;;
+    'o menu de completacao') output="$(shell_output 'ls /usr/lo'$'\t')" ;;
+    'a sugestao') output="$(shell_output 'ec')" ;;
+  esac
+
+  backgrounds="$(backgrounds_in "$output")"
+  if [[ -n "$backgrounds" ]]; then
+    printf '%s\n' "$backgrounds" | cat -v
+    fail "$label ainda e desenhada com fundo"
+  else
+    ok "$label sem fundo"
+  fi
+done
+
+printf '\n== 3. as cores do zsh-syntax-highlighting ==\n'
+
+expect_color() {
+  local label="$1"
+  local code="$2"
+  local from="$3"
+
+  if printf '%s\n' "$from" | grep -aqF "$code"; then
+    ok "$label"
+  else
+    fail "$label (esperado $(printf '%s' "$code" | cat -v))"
+  fi
+}
+
+output="$(shell_output "$probe")"
+
+expect_color 'palavra entre aspas em amarelo' "${ESC}[0;93m" "$output"
+expect_color 'glob em azul' "${ESC}[0;94m" "$output"
+expect_color 'comentario em bold preto' "${ESC}[0;1;30m" "$output"
+
+printf '\n== 4. as binds ==\n'
+
+if printf '%s\n' "$output" | grep -aq 'unbound keyseq'; then
+  fail "ha uma bind sem ligacao"
+else
+  ok "nenhuma bind sem ligacao"
+fi
+
+printf '\n== 5. a configuracao nao pede nenhum fundo ==\n'
+
+offenders="$(grep -nE "^[[:space:]]*ble-face .*bg=" "$ROOT/config/bash/init.sh" |
+  grep -v "bg=none" || true)"
+
+if [[ -n "$offenders" ]]; then
+  printf '%s\n' "$offenders"
+  fail "a configuracao ainda pede uma cor de fundo"
+else
+  ok "nenhuma face com fundo"
+fi
+
+printf '\n'
+if [[ $failures -gt 0 ]]; then
+  printf '%d verificacao(oes) falharam\n' "$failures"
+  exit 1
+fi
+
+printf 'tudo certo\n'
