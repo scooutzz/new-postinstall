@@ -32,14 +32,17 @@ type_slowly() {
   done
 }
 
-# A shell that starts, types the given keys and reports everything it printed.
+# A shell that starts, types the given text and reports everything it
+# printed. The line is discarded with Ctrl-C, so nothing is executed and the
+# output holds only what the shell itself painted.
 #
 # The history is empty on purpose: a word that is in the history is drawn as a
 # suggestion, not as a command, and that would hide the colors.
 shell_output() {
   {
     type_slowly "$1"
-    printf '\n'
+    sleep 0.3
+    printf '\003'
     sleep 0.3
     printf 'exit\n'
   } |
@@ -54,17 +57,23 @@ backgrounds_in() {
     sort -u || true
 }
 
+# The errors the shell printed.
+errors_in() {
+  printf '%s\n' "$1" |
+    grep -aE 'No such file or directory|command not found|: line [0-9]+:|^ble-(face|bind|opt|hook|util|widget):' || true
+}
+
 printf '== 1. o shell abre sem erro ==\n'
 
 output="$(shell_output 'exit')"
 
-errors="$(printf '%s\n' "$output" | grep -aE '^ble-(face|bind|opt|hook|util|widget):' || true)"
+errors="$(errors_in "$output")"
 
 if [[ -n "$errors" ]]; then
   printf '%s\n' "$errors"
-  fail "o shell reportou erros ao carregar"
+  fail "o shell reportou erros"
 else
-  ok "nenhum erro do ble.sh ao carregar"
+  ok "nenhum erro no shell"
 fi
 
 version="$(printf 'echo BLED=${BLE_VERSION:-}\nexit\n' |
@@ -83,7 +92,7 @@ fi
 printf '\n== 2. nenhuma cor de fundo em lugar nenhum ==\n'
 
 # A line with one of everything the highlighter knows.
-probe='tm "texto" $HOME *.txt # nota `cmd` $(out) !!'
+probe='echo "texto" $HOME *.txt `true` $(true)'
 
 for label in 'a linha' 'o menu de completacao' 'a sugestao'; do
   case "$label" in
@@ -98,6 +107,14 @@ for label in 'a linha' 'o menu de completacao' 'a sugestao'; do
     fail "$label ainda e desenhada com fundo"
   else
     ok "$label sem fundo"
+  fi
+
+  errors="$(errors_in "$output")"
+  if [[ -n "$errors" ]]; then
+    printf '%s\n' "$errors"
+    fail "$label reportou erros"
+  else
+    ok "$label sem erro"
   fi
 done
 
@@ -119,7 +136,10 @@ output="$(shell_output "$probe")"
 
 expect_color 'palavra entre aspas em amarelo' "${ESC}[0;93m" "$output"
 expect_color 'glob em azul' "${ESC}[0;94m" "$output"
-expect_color 'comentario em bold preto' "${ESC}[0;1;30m" "$output"
+
+output_comment="$(shell_output 'echo teste # nota')"
+
+expect_color 'comentario em bold preto' "${ESC}[0;1;30m" "$output_comment"
 
 # The command word takes the arg0 style of the plugin, which is green, and a
 # command that does not exist takes the unknown-token style, which is red.

@@ -115,7 +115,7 @@ update_command_face() {
 # loaded after this file and takes the key.
 blehook/eval-after-load keymap_emacs '
   eval "$(declare -f ble/widget/emacs/__after_widget__ |
-    sed "1s/^function /function ble\/widget\/emacs\/__after_widget__.original /")"
+    sed "1s/^\(.*\) () *$/function \1.original ()/")"
   ble/widget/emacs/__after_widget__() {
     ble/widget/emacs/__after_widget__.original "$@"
     update_command_face
