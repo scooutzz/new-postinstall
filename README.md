@@ -174,6 +174,7 @@ vermelho (`bg=203`) e usa cores que não têm nada a ver com as do plugin. O
 
 | Elemento | Cor (padrão do plugin) |
 | --- | --- |
+| comando | `fg=green` (o estilo `arg0` do plugin) |
 | comando desconhecido | `fg=red,bold` |
 | palavra entre aspas | `fg=yellow` |
 | aspas | `fg=yellow` |

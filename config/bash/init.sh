@@ -32,7 +32,7 @@ ble-face -s region_target 'bg=none,fg=8'
 # token is painted in the foreground color, so nothing covers what is behind
 # the terminal. The table is the default of the plugin, face by face.
 ble-face -s syntax_default 'none'
-ble-face -s syntax_command 'none'                # a known command keeps the default
+ble-face -s syntax_command 'fg=green'             # arg0
 ble-face -s syntax_error 'fg=red,bold'           # unknown-token
 ble-face -s syntax_quoted 'fg=yellow'            # double-quoted-argument
 ble-face -s syntax_quotation 'fg=yellow'         # the quotes themselves
@@ -42,7 +42,7 @@ ble-face -s syntax_varname 'none'
 ble-face -s syntax_delimiter 'none'
 ble-face -s syntax_param_expansion 'none'
 ble-face -s syntax_history_expansion 'fg=blue'   # history-expansion
-ble-face -s syntax_function_name 'none'
+ble-face -s syntax_function_name 'fg=green'       # arg0
 ble-face -s syntax_comment 'fg=black,bold'       # comment
 ble-face -s syntax_brace 'none'
 ble-face -s syntax_glob 'fg=blue'                # globbing

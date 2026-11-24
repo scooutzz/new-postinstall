@@ -19,13 +19,31 @@ ok() {
   printf 'ok  : %s\n' "$*"
 }
 
+# Types a text one character at a time. The highlighter of ble.sh classifies
+# the command word while the line is being typed, so a line that arrives all
+# at once is not classified at all.
+type_slowly() {
+  local text="$1"
+  local i
+
+  for ((i = 0; i < ${#text}; i++)); do
+    printf '%s' "${text:i:1}"
+    sleep 0.05
+  done
+}
+
 # A shell that starts, types the given keys and reports everything it printed.
+#
+# The history is empty on purpose: a word that is in the history is drawn as a
+# suggestion, not as a command, and that would hide the colors.
 shell_output() {
   {
-    printf '%s\n' "$1"
+    type_slowly "$1"
+    printf '\n'
+    sleep 0.3
     printf 'exit\n'
   } |
-    script -qec 'bash -i' /dev/null 2>&1 |
+    script -qec 'HISTFILE=/dev/null bash -i' /dev/null 2>&1 |
     tr -d '\r'
 }
 
@@ -102,6 +120,11 @@ output="$(shell_output "$probe")"
 expect_color 'palavra entre aspas em amarelo' "${ESC}[0;93m" "$output"
 expect_color 'glob em azul' "${ESC}[0;94m" "$output"
 expect_color 'comentario em bold preto' "${ESC}[0;1;30m" "$output"
+
+# The command word takes the arg0 style of the plugin, which is green.
+output_cmd="$(shell_output 'clear')"
+
+expect_color 'comando em verde' "${ESC}[0;32m" "$output_cmd"
 
 printf '\n== 4. as binds ==\n'
 
