@@ -31,6 +31,9 @@ ble-face -s region_target 'bg=none,fg=8'
 # The colors of zsh-syntax-highlighting, with no background at all: every
 # token is painted in the foreground color, so nothing covers what is behind
 # the terminal. The table is the default of the plugin, face by face.
+#
+# A command that does not exist is painted in bold red by ble.sh itself, the
+# same as the unknown-token style of the plugin.
 ble-face -s syntax_default 'none'
 ble-face -s syntax_command 'fg=green'             # arg0
 ble-face -s syntax_error 'fg=red,bold'           # unknown-token
@@ -75,9 +78,13 @@ for keymap in emacs vi_imap; do
 done
 
 # The plugin paints a command that does not exist in red. ble.sh has no such
-# check, so the first word of the line is looked up when the word ends, the
-# same moment the plugin decides it. The lookup is the command builtin, so no
-# process is started.
+# check: the command word always takes the syntax_command face. The first word
+# of the line is looked up here, when the word ends, the same moment the
+# plugin decides it. The lookup is the command builtin, so no process is
+# started.
+#
+# The face is global, so a word that is not finished yet must not keep the
+# color of the previous command: it goes back to the normal color.
 _ble_command_face=''
 
 set_command_face() {

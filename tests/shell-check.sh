@@ -67,6 +67,23 @@ shell_sequence() {
     tr -d '\r'
 }
 
+# A shell that types several steps in a row, keeping the line between them.
+shell_flow() {
+  local step
+
+  {
+    for step in "$@"; do
+      type_slowly "$step"
+      sleep 0.3
+    done
+    printf '\003'
+    sleep 0.2
+    printf 'exit\n'
+  } |
+    script -qec 'HISTFILE=/dev/null bash -i' /dev/null 2>&1 |
+    tr -d '\r'
+}
+
 # The background colors in what the shell painted.
 backgrounds_in() {
   printf '%s\n' "$1" |
@@ -181,6 +198,20 @@ if [[ "$last_color" == "${ESC}[0;32m" ]]; then
   ok 'o comando seguinte volta para o verde'
 else
   fail "o comando seguinte continua vermelho (ultima cor: $(printf '%s' "$last_color" | cat -v))"
+fi
+
+# Erasing the unknown command with the backspace key leaves no red behind
+# either: the word being typed goes back to the normal color.
+output_erased="$(shell_flow 'zzz-comando-que-nao-existe ' $'\177\177\177' 'clear')"
+
+last_color="$(printf '%s\n' "$output_erased" |
+  grep -aoE "${ESC}\[0;(32|1;91)m" |
+  tail -1 || true)"
+
+if [[ "$last_color" == "${ESC}[0;32m" ]]; then
+  ok 'o comando digitado depois de apagar o vermelho fica verde'
+else
+  fail "o vermelho continua depois de apagar o comando (ultima cor: $(printf '%s' "$last_color" | cat -v))"
 fi
 
 printf '\n== 4. as binds ==\n'
