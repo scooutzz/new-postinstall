@@ -176,14 +176,27 @@ vermelho (`bg=203`) e usa cores que não têm nada a ver com as do plugin. O
 | --- | --- |
 | comando | `fg=green` (o estilo `arg0` do plugin) |
 | comando desconhecido | `fg=red,bold` |
+| builtin, alias, função | `fg=green` (o `arg0` também) |
+| palavra reservada (`if`, `then`…) | `fg=yellow` |
+| diretório | `fg=green,underline` |
 | palavra entre aspas | `fg=yellow` |
-| aspas | `fg=yellow` |
 | `$(...)`, `` `...` `` | `fg=magenta` |
 | `"$variavel"` | `fg=cyan` |
 | glob (`*.txt`) | `fg=blue` |
 | expansão de histórico (`!!`) | `fg=blue` |
 | comentário | `fg=black,bold` |
 | o resto | a cor normal do prompt |
+
+Duas coisas que o plugin faz e o ble.sh não, e que valem um ajuste:
+
+- **A palavra que ainda está sendo digitada fica na cor normal.** O plugin
+  não decide nada sobre o texto antes do cursor; o ble.sh pintaria o comando
+  de verde desde a primeira letra. Aqui a face do comando só é mudada quando a
+  palavra termina.
+- **Builtin, alias, função e palavra reservada têm a mesma cor.** O ble.sh dá
+  uma cor para cada um deles (o builtin é vermelho, o alias é ciano, a função
+  é roxa, a palavra reservada é azul); no plugin, builtin, alias e função caem
+  todas no `arg0` (verde) e só a palavra reservada fica amarelada.
 
 O ble.sh não sabe distinguir um comando que existe de um que não existe: a
 palavra do comando vai sempre para a face `syntax_command`. Para ficar igual

@@ -53,6 +53,16 @@ ble-face -s syntax_tilde 'none'
 ble-face -s syntax_document 'none'
 ble-face -s syntax_document_begin 'none'
 
+# ble.sh tells a builtin, an alias, a function and a keyword apart and gives
+# each one a color of its own. The plugin gives them all the arg0 style,
+# except the keywords and the directories.
+ble-face -s command_builtin 'fg=green'           # arg0
+ble-face -s command_alias 'fg=green'             # arg0
+ble-face -s command_function 'fg=green'          # arg0
+ble-face -s command_file 'fg=green'              # arg0
+ble-face -s command_keyword 'fg=yellow'          # reserved-word
+ble-face -s command_directory 'fg=green,underline'  # autodirectory
+
 # zsh-syntax-highlighting colors no file name and no variable on its own. ble.sh
 # does, with faces that carry a background of their own.
 bleopt highlight_filename=
@@ -89,10 +99,16 @@ _ble_command_face=''
 
 set_command_face() {
   local word="$1"
-  local style='fg=green'
+  local style='none'
 
-  if [[ -n "$word" ]] && ! command -v -- "$word" >/dev/null 2>&1; then
-    style='fg=red,bold'
+  # A word that is still being typed is not decided by the plugin: it keeps
+  # the normal color of the terminal. Only the finished word is colored.
+  if [[ -n "$word" ]]; then
+    if command -v -- "$word" >/dev/null 2>&1; then
+      style='fg=green'
+    else
+      style='fg=red,bold'
+    fi
   fi
 
   # Nothing to repaint when the color did not change.

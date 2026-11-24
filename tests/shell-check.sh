@@ -84,6 +84,43 @@ shell_flow() {
     tr -d '\r'
 }
 
+# The color a word was painted with. The last color of the stream is not
+# enough: the line is painted piece by piece, and the suggestion that follows
+# the word comes after it.
+word_color() {
+  python3 - "$1" "$2" <<'PY'
+import re
+import sys
+
+output, word = sys.argv[1], sys.argv[2]
+
+chunks = []
+color = "?"
+for part in re.split(r"(\x1b\[[0-9;]*m)", output):
+    if part.startswith("\x1b["):
+        color = part[2:-1]
+        continue
+    text = (part.replace("\r", "").replace("\n", "")
+            .replace("\x1b(B", "").replace("\x1b[m", ""))
+    if text:
+        chunks.append((color, text))
+
+whole = "".join(text for _, text in chunks)
+index = whole.rfind(word)
+if index < 0:
+    print("(not found)")
+else:
+    position = 0
+    for color, text in chunks:
+        if position <= index < position + len(text):
+            print(color)
+            break
+        position += len(text)
+    else:
+        print("(?")
+PY
+}
+
 # The background colors in what the shell painted.
 backgrounds_in() {
   printf '%s\n' "$1" |
@@ -166,6 +203,20 @@ expect_color() {
   fi
 }
 
+# A word that is still being typed is not decided by the plugin, so it keeps
+# the normal color of the terminal.
+expect_no_color() {
+  local label="$1"
+  local code="$2"
+  local from="$3"
+
+  if printf '%s\n' "$from" | grep -aqF "$code"; then
+    fail "$label (nao devia ter $(printf '%s' "$code" | cat -v))"
+  else
+    ok "$label"
+  fi
+}
+
 output="$(shell_output "$probe")"
 
 expect_color 'palavra entre aspas em amarelo' "${ESC}[0;93m" "$output"
@@ -185,33 +236,35 @@ output_unknown="$(shell_output 'zzz-comando-que-nao-existe ')"
 
 expect_color 'comando desconhecido em bold vermelho' "${ESC}[0;1;91m" "$output_unknown"
 
+# While the word is being typed it keeps the normal color, the way the plugin
+# leaves the text before the cursor alone.
+output_half="$(shell_output 'clear')"
+
+expect_no_color 'palavra pela metade fica na cor normal' "${ESC}[0;32m" "$output_half"
+
 # The color of a command does not stay behind on the next line: a command that
-# comes after an unknown one is green again, even before its own delimiter is
-# typed.
+# comes after an unknown one keeps the normal color, the way the plugin leaves
+# the text before the cursor alone.
 output_after_unknown="$(shell_sequence 'zzz-comando-que-nao-existe ' 'clear')"
 
-last_color="$(printf '%s\n' "$output_after_unknown" |
-  grep -aoE "${ESC}\[0;(32|1;91)m" |
-  tail -1 || true)"
+color="$(word_color "$output_after_unknown" 'clear')"
 
-if [[ "$last_color" == "${ESC}[0;32m" ]]; then
-  ok 'o comando seguinte volta para o verde'
+if [[ "$color" != "0;1;91m" ]]; then
+  ok 'o comando seguinte nao fica vermelho'
 else
-  fail "o comando seguinte continua vermelho (ultima cor: $(printf '%s' "$last_color" | cat -v))"
+  fail "o comando seguinte continua vermelho (cor: $(printf '%s' "$color" | cat -v))"
 fi
 
 # Erasing the unknown command with the backspace key leaves no red behind
-# either: the word being typed goes back to the normal color.
+# either.
 output_erased="$(shell_flow 'zzz-comando-que-nao-existe ' $'\177\177\177' 'clear')"
 
-last_color="$(printf '%s\n' "$output_erased" |
-  grep -aoE "${ESC}\[0;(32|1;91)m" |
-  tail -1 || true)"
+color="$(word_color "$output_erased" 'clear')"
 
-if [[ "$last_color" == "${ESC}[0;32m" ]]; then
-  ok 'o comando digitado depois de apagar o vermelho fica verde'
+if [[ "$color" != "0;1;91m" ]]; then
+  ok 'o comando digitado depois de apagar o vermelho nao fica vermelho'
 else
-  fail "o vermelho continua depois de apagar o comando (ultima cor: $(printf '%s' "$last_color" | cat -v))"
+  fail "o vermelho continua depois de apagar o comando (cor: $(printf '%s' "$color" | cat -v))"
 fi
 
 printf '\n== 4. as binds ==\n'
