@@ -50,6 +50,23 @@ shell_output() {
     tr -d '\r'
 }
 
+# A shell that types several lines in a row, discarding each one.
+shell_sequence() {
+  local step
+
+  {
+    for step in "$@"; do
+      type_slowly "$step"
+      sleep 0.3
+      printf '\003'
+      sleep 0.2
+    done
+    printf 'exit\n'
+  } |
+    script -qec 'HISTFILE=/dev/null bash -i' /dev/null 2>&1 |
+    tr -d '\r'
+}
+
 # The background colors in what the shell painted.
 backgrounds_in() {
   printf '%s\n' "$1" |
@@ -150,6 +167,21 @@ expect_color 'comando em verde' "${ESC}[0;32m" "$output_known"
 output_unknown="$(shell_output 'zzz-comando-que-nao-existe ')"
 
 expect_color 'comando desconhecido em bold vermelho' "${ESC}[0;1;91m" "$output_unknown"
+
+# The color of a command does not stay behind on the next line: a command that
+# comes after an unknown one is green again, even before its own delimiter is
+# typed.
+output_after_unknown="$(shell_sequence 'zzz-comando-que-nao-existe ' 'clear')"
+
+last_color="$(printf '%s\n' "$output_after_unknown" |
+  grep -aoE "${ESC}\[0;(32|1;91)m" |
+  tail -1 || true)"
+
+if [[ "$last_color" == "${ESC}[0;32m" ]]; then
+  ok 'o comando seguinte volta para o verde'
+else
+  fail "o comando seguinte continua vermelho (ultima cor: $(printf '%s' "$last_color" | cat -v))"
+fi
 
 printf '\n== 4. as binds ==\n'
 

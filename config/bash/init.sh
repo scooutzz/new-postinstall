@@ -78,31 +78,35 @@ done
 # check, so the first word of the line is looked up when the word ends, the
 # same moment the plugin decides it. The lookup is the command builtin, so no
 # process is started.
-_ble_checked_command=
+_ble_command_face=''
 
 set_command_face() {
   local word="$1"
+  local style='fg=green'
 
-  [[ -n "$word" && "$word" != "$_ble_checked_command" ]] || return 0
-  _ble_checked_command="$word"
-
-  if command -v -- "$word" >/dev/null 2>&1; then
-    ble-face -s syntax_command 'fg=green'
-  else
-    ble-face -s syntax_command 'fg=red,bold'
+  if [[ -n "$word" ]] && ! command -v -- "$word" >/dev/null 2>&1; then
+    style='fg=red,bold'
   fi
+
+  # Nothing to repaint when the color did not change.
+  [[ "$style" == "$_ble_command_face" ]] && return 0
+  _ble_command_face="$style"
+
+  ble-face -s syntax_command "$style"
 }
 
 update_command_face() {
   local line="${_ble_edit_str:-$READLINE_LINE}"
-  local word
+  local word=''
 
-  # The word has to be finished. The plugin decides on the delimiter that
-  # follows it, and not before, so the command does not turn red while it is
-  # being typed.
-  [[ "$line" == *[[:space:]]* ]] || return 0
+  # The word is finished when the delimiter after it is typed. Before that the
+  # plugin decides nothing, and the word keeps the normal color.
+  if [[ "$line" == *[[:space:]]* ]]; then
+    word="${line%%[[:space:]]*}"
+  fi
 
-  word="${line%%[[:space:]]*}"
+  # An empty word puts the command back to the normal color, so the color of
+  # the previous line does not stay behind on the next one.
   set_command_face "$word"
 }
 
