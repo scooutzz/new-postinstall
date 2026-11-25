@@ -1,0 +1,69 @@
+ls
+ls -la
+ls -la /tmp
+echo hello world
+cat file.txt
+grep -r "foo" .
+sudo apt update
+sudo -u root ls
+sudo -i ls
+git status
+git commit -m "fix bug"
+cd /home/user
+rm -rf build/
+mkdir -p a/b/c
+cp -r src dst
+find . -name "*.c" -exec grep -l main {} \;
+echo "quoted string"
+echo 'single quoted'
+echo $HOME
+echo "$HOME"
+echo ${HOME}
+echo "$HOME and $USER"
+echo "$(date)"
+echo "$(date +%Y)"
+echo `date`
+cat < input.txt
+cat > output.txt
+cat >> output.txt
+command ls
+exec bash
+env FOO=bar ls
+nice -n 10 ls
+time ls
+if [ -f foo ]; then echo yes; fi
+for i in 1 2 3; do echo $i; done
+while read line; do echo $line; done
+case $x in a) echo a;; b) echo b;; esac
+foo=bar ls
+export PATH=/usr/bin
+source ~/.bashrc
+true
+false
+:
+ls; ls
+ls && ls
+ls || ls
+ls | grep foo
+ls |& grep foo
+echo a > b
+echo a 2>&1
+echo a 2> /dev/null
+ls *.txt
+ls ?.txt
+ls [abc]*.txt
+echo "hello $USER"
+echo 'it'\''s'
+echo $((1 + 2))
+echo $((3 * 4))
+echo ${#PATH}
+echo ${PATH:-/bin}
+diff <(ls a) <(ls b)
+diff <(ls a) >(cat)
+printf "%s\n" hello
+tar -czf out.tar.gz dir/
+kubectl get pods -n default
+docker ps -a
+systemctl status nginx
+journalctl -u nginx -f
+pacman -Syu

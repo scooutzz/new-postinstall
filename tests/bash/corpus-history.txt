@@ -1,0 +1,120 @@
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+clear
+tm
+clear
+echo BLED=${BLE_VERSION:-}
+exit
+tm 
+exit
+tm 
+exit
+tm 
+exit
+tm 
+exit
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+ble-face -s syntax_error 'fg=cyan'; ble-face -s syntax_command 'fg=green'
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+ble-face -s syntax_error 'fg=cyan'; ble-face -s syntax_command 'fg=green'; ble-face -s syntax_default 'fg=yellow'
+exit
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+ble-face -s syntax_error 'fg=cyan'; ble-face -s syntax_command 'fg=green'; ble-face -s syntax_default 'fg=yellow'
+exit
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+ble-face -s syntax_error 'fg=cyan'
+exit
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+ble-face -s syntax_command 'fg=cyan'
+exit
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+ble-face -s syntax_default 'fg=cyan'
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+exit
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none; ble-attach
+ble-face -s syntax_command 'fg=brown'
+asdfasdfble-face -s syntax_command 'fg=yellow'
+asdfasdfble-face -s syntax_error 'fg=brown'
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+tm
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+echo BLED=${BLE_VERSION:-}
+exit
+clear
+tmux-sessionizer
+tmux-sessionizer 
+clear
+echo BLED=${BLE_VERSION:-}
+exit
+source /tmp/opencode/probe2.sh
+exit
+source /tmp/opencode/probe2.sh
+exit
+source /tmp/opencode/probe3.sh
+exit
+source /tmp/opencode/probe4.sh
+exit
+source /tmp/opencode/probe5.sh
+exit
+source /tmp/opencode/probe_init.sh
+exit
+source /tmp/opencode/probe_init.sh
+exit
+source /tmp/opencode/probe_init.sh
+exit
+source /tmp/opencode/probe_init.sh
+exit
+source /tmp/opencode/probe_init2.sh
+exit
+source /tmp/opencode/probe_init2.sh
+exit
+ls -la /tmp
+source /tmp/tmp.hwSIMZ3i93/probe.sh
+exit
+source /tmp/tmp.gvOiaUmXn0/probe.sh
+exit
+source /tmp/opencode/probe_color.sh
+exit
+source /tmp/tmp.gKcBJBYUZH/probe.sh
+exit
+source /tmp/opencode/probe_color2.sh
+exit
+source /tmp/tmp.3ec4BOWWAq/probe.sh
+exit
+source /tmp/tmp.aiTfWUbjRS/probe.sh
+exit
+ls -la /tmp
+echo hello
+source /tmp/tmp.m5vz0qML9s/probe.sh
+exit

@@ -20,6 +20,10 @@ readonly Blesh_SHA256="c8612ee612bc6b10dbfd6e85c6cbdfd7caf152a12d1f9de22ea0a9d73
 
 readonly Blesh_INIT_SOURCE="$(realpath "$SCRIPT_DIR/../config/bash/init.sh")"
 readonly Blesh_INIT_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/blesh/init.sh"
+readonly Blesh_ZSHHL_SOURCE="$(realpath "$SCRIPT_DIR/../config/bash/zsh-syntax-highlighting.bash")"
+readonly Blesh_ZSHHL_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/blesh/zsh-syntax-highlighting.bash"
+readonly Blesh_ZSHAS_SOURCE="$(realpath "$SCRIPT_DIR/../config/bash/zsh-autosuggestions.bash")"
+readonly Blesh_ZSHAS_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/blesh/zsh-autosuggestions.bash"
 readonly BASHRC="$HOME/.bashrc"
 
 require_omarchy
@@ -79,6 +83,8 @@ fi
 
 log "Installing the ble.sh settings"
 ensure_symlink "$Blesh_INIT_SOURCE" "$Blesh_INIT_TARGET"
+ensure_symlink "$Blesh_ZSHHL_SOURCE" "$Blesh_ZSHHL_TARGET"
+ensure_symlink "$Blesh_ZSHAS_SOURCE" "$Blesh_ZSHAS_TARGET"
 
 # The block goes at the end of the profile: ble.sh is loaded without taking
 # over the terminal, and only then attaches, so the prompt and the completions
@@ -90,15 +96,27 @@ write_managed_block "$BASHRC" \
 # A shell that starts and loads the line editor is the proof it works. ble.sh
 # needs a real interactive terminal, so the check runs one under a pty.
 ble_version=""
+ble_state=""
 
 if has_cmd script; then
   ble_version="$(
-    printf 'echo BLED_VERSION=${BLE_VERSION:-}\nexit\n' |
+    (sleep 1; printf 'echo BLED_VERSION=${BLE_VERSION:-}\nexit\n') |
       script -qec 'bash -i' /dev/null 2>/dev/null |
       tr -d '\r' |
       grep -aoE 'BLED_VERSION=[0-9][^[:space:]]*' |
       head -1 |
       cut -d= -f2 || true
+  )"
+
+  # The suggestion must be painted with the grey of zsh-autosuggestions (the
+  # colour 8, the bright black), and the shortcuts of fzf must be bound to the
+  # widgets of fzf: ble.sh does not inherit the "bind -x" bindings of readline.
+  ble_state="$(
+    (sleep 1; printf 'echo "BLED_FACE=$(ble/color/list-faces | grep -c "auto_complete=fg=gray") BLED_FZF=$(ble-bind -m emacs --print | grep -c fzf-history-widget)"\nexit\n') |
+      script -qec 'bash -i' /dev/null 2>/dev/null |
+      tr -d '\r' |
+      grep -aoE 'BLED_FACE=[0-9]+ BLED_FZF=[0-9]+' |
+      head -1 || true
   )"
 fi
 
@@ -106,6 +124,18 @@ if [[ -n "$ble_version" ]]; then
   ok "ble.sh loads in a new shell (version $ble_version)"
 else
   warn "ble.sh did not load; the shell keeps working without it"
+fi
+
+if [[ $ble_state == *"BLED_FACE=1"* ]]; then
+  ok "The suggestion is painted like the one of zsh-autosuggestions"
+else
+  warn "The suggestion is not painted like the one of zsh-autosuggestions"
+fi
+
+if [[ $ble_state == *"BLED_FZF=1"* ]]; then
+  ok "The shortcuts of fzf (Ctrl-R, Ctrl-T and Alt-C) are bound"
+else
+  warn "The shortcuts of fzf are not bound"
 fi
 
 ok "The shell has syntax highlighting and auto-suggestions"

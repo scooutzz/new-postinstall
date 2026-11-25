@@ -1,0 +1,19 @@
+# The prefixes whose suggestion is compared between the zsh-autosuggestions
+# plugin and the ble.sh one.  The history of the test is:
+#
+#   alpha one
+#   beta two
+#   alpha three
+#   gamma four
+#
+alpha
+al
+alpha t
+beta
+gamma
+gam
+a
+# a prefix that matches nothing
+zzz
+# a prefix that matches a command of the system, and not the history
+ech

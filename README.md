@@ -128,24 +128,31 @@ digitada** — os marcadores invisíveis do readline (`\001`/`\002`) saem
 literais no buffer. Syntax highlighting em bash, portanto, exige trocar o line
 editor.
 
-O ble.sh é usado **exatamente como ele vem**: nenhuma face, bind ou opção é
-alterada. O `config/bash/init.sh` existe só para ser o lugar onde uma
-customização vai, quando houver uma — hoje ele não mexe em nada.
+Com o ble.sh no lugar, a linha digitada fica **exatamente como ficava no
+zsh**, porque os dois plugins do zsh foram portados para ele:
 
-O que o ble.sh traz de fábrica:
+- o **highlighting** é o do `zsh-syntax-highlighting`: a mesma paleta, as
+  mesmas regras e as mesmas regiões (o comando conhecido em verde, o que não
+  existe em vermelho e sublinhado, as opções em amarelo, os caminhos
+  sublinhados, e assim por diante);
+- a **sugestão** é a do `zsh-autosuggestions`: a entrada mais recente do
+  histórico que começa com a linha digitada aparece **depois do cursor**, num
+  cinza (SGR 90) e **sem fundo**, e o `Enter` roda **só o que foi digitado**;
+  a seta para a direita (e o fim da linha) aceitam a sugestão inteira, e o
+  `M-f` aceita palavra por palavra.
 
-- o **highlighting** colore o comando enquanto você digita;
-- a **sugestão** aparece depois do cursor, no estilo do `zsh-autosuggestions`
-  (cinza, com o resto da linha completada ao apertar a seta para a direita);
-- as teclas do inputrc do Omarchy continuam valendo: `TAB` completa com menu,
-  `↑`/`↓` procuram no histórico por prefixo.
+**Nada do setup do Omarchy é sobrescrito.** As teclas do inputrc continuam
+valendo (`TAB` completa com menu, `↑`/`↓` procuram no histórico por prefixo) e
+os atalhos do fzf (`C-r`, `C-t` e `Alt-C`) continuam sendo do fzf: o ble.sh não
+herda as ligações `bind -x` do readline, então elas são religadas no
+`config/bash/init.sh` com os widgets do próprio fzf.
 
-O `C-r` deixa de ser a busca do fzf e passa a ser a busca invertida do
-próprio ble.sh, porque a integração do fzf também não está no caminho.
+Os diagnósticos do ble.sh (o tempo gasto em um comando, o fim da entrada) são
+desligados: num shell do Omarchy eles são ruído.
 
-O visual é o do ble.sh: o comando conhecido fica em verde, o comando que não
-existe aparece num retângulo vermelho e a sugestão num retângulo cinza claro.
-São os fundos que o ble.sh desenha por padrão.
+O `config/bash/init.sh` é o lugar onde tudo isso mora; os dois ports estão ao
+lado dele, em `config/bash/zsh-syntax-highlighting.bash` e
+`config/bash/zsh-autosuggestions.bash`.
 
 ### tmux
 
