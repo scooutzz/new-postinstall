@@ -1620,10 +1620,28 @@ function zshhl_update_table {
 
 function ble/highlight/layer:zshhl/update {
   local text=$1
-  if [[ $text != "$_zshhl_text" ]]; then
-    _zshhl_text=$text
-    zshhl_highlight "$text"
-    zshhl_update_table "$text"
+
+  # The suggestion of the history is the part of the line that ble.sh marks:
+  # it is not text that was typed.  In zsh it is not even part of the line,
+  # and the plugin only paints the text that was typed; here the line holds
+  # it, but it is painted with the face of the suggestion, so it must not
+  # change how the text that was typed is classified.
+  local typed=$text
+  if [[ $_ble_edit_mark_active == auto_complete ]] &&
+    ((_ble_edit_ind < ${#text})); then
+    typed=${text:0:_ble_edit_ind}
+  fi
+
+  if [[ $typed != "$_zshhl_text" ]]; then
+    _zshhl_text=$typed
+    zshhl_highlight "$typed"
+    zshhl_update_table "$typed"
+    # The classification of a word can change while it is being typed: a
+    # command that does not exist yet becomes one that exists, and the
+    # suggestion of the history completes it.  So the colours of every
+    # character are computed again, and not only those of the part that
+    # changed.
+    _zshhl_recolor=1
   fi
 
   local i iN=${#text}
@@ -1631,6 +1649,10 @@ function ble/highlight/layer:zshhl/update {
   ((DMIN>=0)) && umin=DMIN umax=$DMAX
   if [[ ! $_zshhl_active ]]; then
     _zshhl_active=1
+    umin=0 umax=$iN
+  fi
+  if ((_zshhl_recolor)); then
+    _zshhl_recolor=
     umin=0 umax=$iN
   fi
 
@@ -1683,6 +1705,7 @@ function zshhl_init {
   _ble_highlight_layer_zshhl_buff=()
   _zshhl_active=
   _zshhl_text=
+  _zshhl_recolor=
   # insert the layer right after the syntax one
   local -a layers=()
   local layer
