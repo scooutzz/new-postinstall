@@ -161,6 +161,17 @@ else
   fail "os atalhos do fzf nao estao ligados"
 fi
 
+printf '%s\n' \
+  'echo "BLED_SESSIONIZER=$(ble-bind -m emacs --print | grep -c sessionizer)"' \
+  >"$probe"
+sessionizer="$(run_probe "$probe")"
+
+if [[ $(probe_value "$sessionizer" 'BLED_SESSIONIZER') == "1" ]]; then
+  ok "o Ctrl-F abre o sessionizer"
+else
+  fail "o Ctrl-F nao abre o sessionizer"
+fi
+
 rm -f -- "$probe"
 
 printf '\n== 5. os arquivos de configuracao estao no lugar ==\n'

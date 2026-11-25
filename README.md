@@ -133,10 +133,17 @@ repositório:
 
 | Arquivo | O que é |
 | --- | --- |
-| `config/bash/init.sh` | o que o ble.sh carrega: as duas portas, o fzf e os diagnósticos do ble.sh desligados |
+| `config/bash/init.sh` | o que o ble.sh carrega: as duas portas, o fzf, o `C-f` do sessionizer e os diagnósticos do ble.sh desligados |
 | `config/bash/zsh-syntax-highlighting.bash` | o realce de sintaxe do `zsh-syntax-highlighting`, portado para o ble.sh |
 | `config/bash/zsh-autosuggestions.bash` | a sugestão do `zsh-autosuggestions`, com o mesmo cinza e as mesmas teclas |
 | `config/bash/README.md` | a documentação da porta |
+
+O **`C-f`** abre o **sessionizer**, a mesma tecla que o abre dentro do tmux e
+no Neovim: fora do tmux quem roda é o shell (e o sessionizer cria a sessão e
+se liga a ela), e dentro do tmux quem abre é o próprio tmux, num popup. Como
+no zsh, a tecla é do sessionizer: a sugestão do histórico continua sendo
+aceita com a seta para a direita, com o fim da linha, ou palavra por palavra
+com o `M-f`.
 
 O passo `shell` baixa o ble.sh (com a versão e o sha256 fixados), baixa o
 contrib dele — que é de onde vem a integração com o fzf — e liga todos os

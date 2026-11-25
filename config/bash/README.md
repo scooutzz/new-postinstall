@@ -146,6 +146,19 @@ Para mudar a cor da sugestão:
 ble/color/setface auto_complete 'fg=4'   # a sugestão, em azul
 ```
 
+## As teclas
+
+O `C-f` abre o **sessionizer**, a mesma tecla que o abre dentro do tmux e no
+Neovim.  Fora do tmux quem roda é o shell; dentro do tmux quem abre é o tmux,
+num popup.
+
+Como no zsh, a tecla é do sessionizer: a sugestão do histórico é aceita com
+a seta para a direita, com o fim da linha (`C-e`), ou palavra por palavra com
+o `M-f`.
+
+O `C-r`, o `C-t` e o `Alt-C` continuam sendo do fzf, e as teclas do inputrc do
+Omarchy (`TAB`, `↑`, `↓`) continuam valendo.
+
 ### As diferenças que restam
 
 * **A sugestão faz parte da linha.**  No plugin ela é desenhada depois da
