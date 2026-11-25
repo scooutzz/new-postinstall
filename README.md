@@ -128,31 +128,20 @@ digitada** — os marcadores invisíveis do readline (`\001`/`\002`) saem
 literais no buffer. Syntax highlighting em bash, portanto, exige trocar o line
 editor.
 
-Com o ble.sh no lugar, a linha digitada fica **exatamente como ficava no
-zsh**, porque os dois plugins do zsh foram portados para ele:
+Em cima do ble.sh rodam as duas portas dos plugins do zsh, que estão no
+repositório:
 
-- o **highlighting** é o do `zsh-syntax-highlighting`: a mesma paleta, as
-  mesmas regras e as mesmas regiões (o comando conhecido em verde, o que não
-  existe em vermelho e sublinhado, as opções em amarelo, os caminhos
-  sublinhados, e assim por diante);
-- a **sugestão** é a do `zsh-autosuggestions`: a entrada mais recente do
-  histórico que começa com a linha digitada aparece **depois do cursor**, num
-  cinza (SGR 90) e **sem fundo**, e o `Enter` roda **só o que foi digitado**;
-  a seta para a direita (e o fim da linha) aceitam a sugestão inteira, e o
-  `M-f` aceita palavra por palavra.
+| Arquivo | O que é |
+| --- | --- |
+| `config/bash/init.sh` | o que o ble.sh carrega: as duas portas, o fzf e os diagnósticos do ble.sh desligados |
+| `config/bash/zsh-syntax-highlighting.bash` | o realce de sintaxe do `zsh-syntax-highlighting`, portado para o ble.sh |
+| `config/bash/zsh-autosuggestions.bash` | a sugestão do `zsh-autosuggestions`, com o mesmo cinza e as mesmas teclas |
+| `config/bash/README.md` | a documentação da porta |
 
-**Nada do setup do Omarchy é sobrescrito.** As teclas do inputrc continuam
-valendo (`TAB` completa com menu, `↑`/`↓` procuram no histórico por prefixo) e
-os atalhos do fzf (`C-r`, `C-t` e `Alt-C`) continuam sendo do fzf: o ble.sh não
-herda as ligações `bind -x` do readline, então elas são religadas no
-`config/bash/init.sh` com os widgets do próprio fzf.
-
-Os diagnósticos do ble.sh (o tempo gasto em um comando, o fim da entrada) são
-desligados: num shell do Omarchy eles são ruído.
-
-O `config/bash/init.sh` é o lugar onde tudo isso mora; os dois ports estão ao
-lado dele, em `config/bash/zsh-syntax-highlighting.bash` e
-`config/bash/zsh-autosuggestions.bash`.
+O passo `shell` baixa o ble.sh (com a versão e o sha256 fixados), baixa o
+contrib dele — que é de onde vem a integração com o fzf — e liga todos os
+arquivos de `config/bash/` em `~/.config/blesh/`. Rodar o postinstall deixa o
+shell exatamente como ele está agora.
 
 ### tmux
 

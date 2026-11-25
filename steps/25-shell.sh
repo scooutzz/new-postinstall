@@ -18,12 +18,8 @@ readonly Blesh_FILE="$Blesh_DIR/ble.sh"
 readonly Blesh_URL="https://github.com/akinomyoga/ble.sh/releases/download/v0.4.0-devel3/ble-0.4.0-devel3.tar.xz"
 readonly Blesh_SHA256="c8612ee612bc6b10dbfd6e85c6cbdfd7caf152a12d1f9de22ea0a9d735b3080c"
 
-readonly Blesh_INIT_SOURCE="$(realpath "$SCRIPT_DIR/../config/bash/init.sh")"
-readonly Blesh_INIT_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/blesh/init.sh"
-readonly Blesh_ZSHHL_SOURCE="$(realpath "$SCRIPT_DIR/../config/bash/zsh-syntax-highlighting.bash")"
-readonly Blesh_ZSHHL_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/blesh/zsh-syntax-highlighting.bash"
-readonly Blesh_ZSHAS_SOURCE="$(realpath "$SCRIPT_DIR/../config/bash/zsh-autosuggestions.bash")"
-readonly Blesh_ZSHAS_TARGET="${XDG_CONFIG_HOME:-$HOME/.config}/blesh/zsh-autosuggestions.bash"
+readonly Blesh_CONFIG_SOURCE="$SCRIPT_DIR/../config/bash"
+readonly Blesh_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/blesh"
 readonly BASHRC="$HOME/.bashrc"
 
 require_omarchy
@@ -82,9 +78,15 @@ else
 fi
 
 log "Installing the ble.sh settings"
-ensure_symlink "$Blesh_INIT_SOURCE" "$Blesh_INIT_TARGET"
-ensure_symlink "$Blesh_ZSHHL_SOURCE" "$Blesh_ZSHHL_TARGET"
-ensure_symlink "$Blesh_ZSHAS_SOURCE" "$Blesh_ZSHAS_TARGET"
+
+# Every file of the configuration directory is a file of ble.sh: the settings
+# itself, the two plugins ported from zsh and their documentation.
+mkdir -p -- "$Blesh_CONFIG_DIR"
+
+for config_file in "$Blesh_CONFIG_SOURCE"/*; do
+  [[ -f "$config_file" ]] || continue
+  ensure_symlink "$(realpath "$config_file")" "$Blesh_CONFIG_DIR/$(basename -- "$config_file")"
+done
 
 # The block goes at the end of the profile: ble.sh is loaded without taking
 # over the terminal, and only then attaches, so the prompt and the completions
