@@ -1,0 +1,13 @@
+[Unit]
+Description=Give the QEMU process access to the removable media
+Documentation=man:acl(5) man:qemu.conf(5)
+After=systemd-tmpfiles-setup.service
+Wants=systemd-tmpfiles-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/libvirt-media-access
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

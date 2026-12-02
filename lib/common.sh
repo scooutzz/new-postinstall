@@ -36,6 +36,19 @@ die() { err "$*"; exit 1; }
 
 has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
+# True when <needle> is one of the given values.
+contains_step() {
+  local needle="$1"
+  shift
+
+  local item
+  for item in "$@"; do
+    [[ "$item" == "$needle" ]] && return 0
+  done
+
+  return 1
+}
+
 require_cmd() {
   has_cmd "$1" || die "Required command not found: $1"
 }
@@ -91,8 +104,11 @@ sudo_run() {
 
 # Move an existing path aside instead of overwriting it. The timestamp keeps
 # repeated runs from clobbering an older backup.
+#
+# The second argument says that the move needs root.
 backup_path() {
   local path="$1"
+  local privileged="${2:-false}"
   local stamp backup counter
 
   [[ -e "$path" || -L "$path" ]] || return 0
@@ -105,15 +121,23 @@ backup_path() {
     counter=$((counter + 1))
   done
 
-  mv -- "$path" "$backup" || die "Could not move $path aside"
+  if [[ "$privileged" == true ]]; then
+    sudo_run mv -- "$path" "$backup" || die "Could not move $path aside"
+  else
+    mv -- "$path" "$backup" || die "Could not move $path aside"
+  fi
+
   warn "Backed up $path to $backup"
 }
 
 # Point <destination> at <source> without ever overwriting something the user
 # owns: an already correct link is kept, anything else is backed up first.
+#
+# The third argument says that the destination needs root to be written to.
 ensure_symlink() {
   local source="$1"
   local destination="$2"
+  local privileged="${3:-false}"
   local current=""
 
   [[ -e "$source" ]] || die "Cannot link a missing path: $source"
@@ -126,9 +150,16 @@ ensure_symlink() {
     fi
   fi
 
-  mkdir -p -- "$(dirname -- "$destination")"
-  backup_path "$destination"
-  ln -s -- "$source" "$destination" || die "Could not link $destination"
+  if [[ "$privileged" == true ]]; then
+    sudo_run mkdir -p -- "$(dirname -- "$destination")"
+    backup_path "$destination" true
+    sudo_run ln -s -- "$source" "$destination" || die "Could not link $destination"
+  else
+    mkdir -p -- "$(dirname -- "$destination")"
+    backup_path "$destination"
+    ln -s -- "$source" "$destination" || die "Could not link $destination"
+  fi
+
   ok "Linked $destination -> $source"
 }
 

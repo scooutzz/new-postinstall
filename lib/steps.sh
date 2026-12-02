@@ -16,6 +16,7 @@ declare -a STEP_ORDER=(
   shell
   install-apps
   bitwarden
+  virt-manager
   ente-auth
   tailscale
   mongodb
@@ -31,6 +32,7 @@ declare -A STEP_SCRIPT=(
   [shell]="steps/25-shell.sh"
   [install-apps]="steps/15-install-apps.sh"
   [bitwarden]="steps/30-bitwarden.sh"
+  [virt-manager]="steps/35-virt-manager.sh"
   [ente-auth]="steps/40-ente-auth.sh"
   [tailscale]="steps/50-tailscale.sh"
   [mongodb]="steps/60-mongodb-compass.sh"
@@ -46,6 +48,7 @@ declare -A STEP_TITLE=(
   [shell]="Shell line editor"
   [install-apps]="Applications"
   [bitwarden]="Bitwarden password manager"
+  [virt-manager]="virt-manager with QEMU/KVM"
   [ente-auth]="Ente Auth authenticator"
   [tailscale]="Tailscale mesh VPN"
   [mongodb]="MongoDB Compass"
@@ -57,19 +60,6 @@ declare -A STEP_TITLE=(
 # Filled in while the steps run.
 declare -A STEP_STATUS=()
 declare -a STEP_FAILURES=()
-
-# True when <needle> is one of the given values.
-contains_step() {
-  local needle="$1"
-  shift
-
-  local item
-  for item in "$@"; do
-    [[ "$item" == "$needle" ]] && return 0
-  done
-
-  return 1
-}
 
 # True when a step should run, given the --only and --skip selection.
 step_selected() {

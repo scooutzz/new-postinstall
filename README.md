@@ -46,6 +46,7 @@ bash steps/40-tailscale.sh
 | `browser` | Instala o Brave Origin e define como navegador padrão |
 | `shell` | Instala o ble.sh, o line editor do bash |
 | `bitwarden` | Instala o Bitwarden (app) e a CLI via mise |
+| `virt-manager` | Instala o virt-manager com QEMU/KVM e abre a mídia para as VMs |
 | `ente-auth` | Instala o Ente Auth, o autenticador de TOTP |
 | `tailscale` | Instala o serviço do Tailscale, ajusta as preferências e o plugin da barra |
 | `mongodb` | Instala o MongoDB Compass e gera um launcher adapted à máquina |
@@ -87,6 +88,65 @@ Isso cria o wrapper `~/.local/bin/bw` e usa o Node que você já gerencia pelo
 mise — o `nodejs` do sistema fica intacto para o `yt-dlp`. Como o mise
 instala no primeiro uso, o passo chama `bw --version` uma vez para garantir
 que a CLI funciona.
+
+### virt-manager
+
+O gerenciador de máquinas virtuais com aceleração de hardware. O passo instala
+a pilha inteira e resolve os três problemas que aparecem quando ele é
+instalado sozinho.
+
+**O QEMU em si.** O `virt-manager` não traz o emulador: sem o `qemu-desktop` o
+libvirt não consegue sondar as capacidades do host e **toda** conexão em
+`qemu:///system` morre com `Timeout was reached`. Com o emulador presente, a
+máquina roda com `-accel kvm` de verdade, não em emulação.
+
+**Os daemons.** O libvirt 12 tira os drivers dos daemons monolíticos e os
+distribui em daemons separados (`virtqemud`, `virtnetworkd`, `virtstoraged`,
+...). Sem o `virtstoraged` rodando, o pool de armazenamento simplesmente não existe:
+`virsh pool-list` volta vazio e nenhum `virsh` acha a imagem de disco. O passo
+habilita os sockets de todos eles, então eles sobem na primeira conexão.
+
+**O pool e a rede.** O pool `default` aponta para `/var/lib/libvirt/images` e a
+rede `default` é a NAT com `dnsmasq` fazendo o DHCP — sem o `dnsmasq` instalado
+a rede não sobe. Os dois ficam com autostart.
+
+O firmware UEFI (`edk2-ovmf`), o TPM emulado (`swtpm`, que o Windows 11 exige)
+e o `dnf` para as variáveis de firmware também entram. O virt-manager fica
+apontando para `qemu:///system` e com **UEFI** como firmware padrão das VMs
+novas.
+
+> **Sobre o `pc-q35`.** O QEMU 11 removeu os aliases genéricos `pc` e
+> `pc-q35`: quem pedir `-machine pc-q35` recebe `unsupported machine type`. Use
+> `q35` ou `pc-i440fx-11.1`. O libvirt escolhe a máquina canônica sozinho ao
+> criar a VM, então o assistente não é afetado.
+
+#### A mídia e a permissão de leitura
+
+Este é o problema que mais aparece: **a ISO do pendrive dá "Permission denied"**
+no assistente.
+
+A causa é o dono do diretório. O `udisks2` monta os volumes em
+`/run/media/<usuário>` e tranca aquele diretório para o dono da sessão — modo
+`0750`, com uma ACL só para ele. O processo do QEMU roda como `libvirt-qemu`,
+que não atravessa essa porta. O mesmo acontece com o home, que é `0700`, então
+uma ISO em `~/Downloads` falha do mesmo jeito. E não adianta um `chmod`: o
+diretório é recriado a cada montagem.
+
+O passo resolve com uma **ACL de travessia** (`--x`) para o usuário do QEMU:
+
+- o processo do QEMU **abre** um arquivo cujo caminho ele conhece;
+- ele **não lista** os diretórios do usuário.
+
+A concessão é uma ACL **padrão** em `/run/media`, então o diretório que o
+`udisks2` cria para a sessão herda a concessão. Como `/run` é um tmpfs, o
+serviço `libvirt-media-access` roda a cada boot para reaplicar. Ele vive em
+`config/libvirt/` e é linkado para `/usr/local/lib/`.
+
+Um detalhe que custa caro: o `mask` da ACL é um **teto** para as entradas
+nomeadas. Se ele cair para `--x`, o próprio dono do diretório perde a
+listagem — e o `setfacl` recalcula o mask sozinho quando o diretório ainda não
+tem um. O helper lê o mask anterior e o repõe, para o `chmod` do `udisks2` e a
+concessão do QEMU continuarem convivendo.
 
 ### Ente Auth
 
@@ -355,6 +415,9 @@ new-postinstall/
 │   ├── hypr/
 │   │   ├── bindings.lua   # suas customizações do Hyprland
 │   │   └── input.lua
+│   ├── libvirt/
+│   │   ├── libvirt-media-access         # abre a mídia para o processo do QEMU
+│   │   └── libvirt-media-access.service # a unidade que roda isso no boot
 │   ├── tmux/
 │   │   └── tmux.conf   # config do tmux (versionada)
 │   └── tmux-sessionizer/
@@ -371,6 +434,7 @@ new-postinstall/
 │   ├── 20-browser.sh
 │   ├── 25-shell.sh
 │   ├── 30-bitwarden.sh
+│   ├── 35-virt-manager.sh
 │   ├── 40-ente-auth.sh
 │   ├── 50-tailscale.sh
 │   ├── 60-mongodb-compass.sh

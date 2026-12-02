@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Let the QEMU process read the media that holds the ISOs.
+#
+# udisks2 mounts the volumes under /run/media/<user> and locks that directory
+# to the owner of the session: the mode is 0750 with an ACL for that user, and
+# nobody else gets in. The QEMU process runs as libvirt-qemu, so an ISO that
+# sits in the stick is out of reach and libvirt answers "Permission denied".
+# The home directory has the same problem, being 0700.
+#
+# The grant is a traverse (--x) and nothing more: the QEMU process can open a
+# file whose path it knows, but it cannot list the directories of the user.
+# The files themselves are world readable, because the exFAT and NTFS volumes
+# have no permissions of their own and the kernel gives them the ones of the
+# mount options, which are 0755 by default.
+#
+# On /run/media the grant is a default ACL, so the directory that udisks2
+# creates for the session inherits it. /run is a tmpfs, so the service that
+# applies it has to run again at every boot.
+set -Eeuo pipefail
+
+readonly MEDIA_ROOT="/run/media"
+
+# The user that runs the QEMU processes, as the libvirt configuration says.
+qemu_user() {
+  local user=""
+
+  if [[ -r /etc/libvirt/qemu.conf ]]; then
+    user="$(sed -n 's/^[[:space:]]*user[[:space:]]*=[[:space:]]*"\(.*\)".*/\1/p' /etc/libvirt/qemu.conf | head -1)"
+  fi
+
+  printf '%s\n' "${user:-libvirt-qemu}"
+}
+
+# The permissions of an entry of an ACL, "r-x" and the like.
+acl_entry() {
+  local directory="$1" entry="$2"
+
+  getfacl -p --absolute-names "$directory" 2>/dev/null |
+    sed -n "s/^$entry:\{1,2\}\([^ ]*\).*/\1/p" | head -1
+}
+
+# The mask of a directory. It caps the named entries, so it cannot go down: a
+# mask of --x would take the listing away from the owner of the directory,
+# who is the one the session belongs to.
+#
+# When there is no mask yet, the group entry holds the permissions of the mode
+# and is what the mask has to start from.
+acl_mask() {
+  local directory="$1" mask
+
+  mask="$(acl_entry "$directory" mask)"
+
+  if [[ -z "$mask" ]]; then
+    mask="$(acl_entry "$directory" group)"
+  fi
+
+  printf '%s\n' "${mask:-r-x}"
+}
+
+# The mask of the default ACL of a directory, the one that the entries of the
+# children inherit.
+acl_default_mask() {
+  local directory="$1" mask
+
+  mask="$(getfacl -p --absolute-names "$directory" 2>/dev/null |
+    sed -n 's/^default:mask::\([^ ]*\).*/\1/p' | head -1)"
+
+  if [[ -z "$mask" ]]; then
+    mask="$(getfacl -p --absolute-names "$directory" 2>/dev/null |
+      sed -n 's/^default:group::\([^ ]*\).*/\1/p' | head -1)"
+  fi
+
+  printf '%s\n' "${mask:-r-x}"
+}
+
+# Grant a traverse on the directory. The failure is not fatal: the volume may
+# be mounted on a filesystem that does not know about ACLs.
+grant() {
+  local directory="$1" user="$2"
+
+  [[ -d "$directory" ]] || return 0
+
+  setfacl -m "u:$user:--x" -m "m::$(acl_mask "$directory")" "$directory" 2>/dev/null || true
+}
+
+main() {
+  local user directory
+
+  user="$(qemu_user)"
+
+  if ! getent passwd "$user" >/dev/null 2>&1; then
+    echo "The user $user does not exist; skipping the media access." >&2
+    return 0
+  fi
+
+  # The default ACL is what the directory of the session inherits.
+  if ! setfacl -m "d:u:$user:--x" -m "d:m::$(acl_default_mask "$MEDIA_ROOT")" \
+    "$MEDIA_ROOT" 2>/dev/null; then
+    echo "Could not set the default ACL on $MEDIA_ROOT." >&2
+  fi
+
+  # The directories that already exist get the grant on the spot.
+  for directory in "$MEDIA_ROOT"/*; do
+    [[ -d "$directory" ]] || continue
+    grant "$directory" "$user"
+  done
+
+  # The home directories are 0700, so an ISO in the Downloads is out of reach
+  # as well.
+  for directory in /home/*; do
+    [[ -d "$directory" ]] || continue
+    grant "$directory" "$user"
+  done
+
+  echo "The QEMU process reaches the media as $user."
+}
+
+main "$@"
