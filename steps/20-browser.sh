@@ -8,14 +8,15 @@
 #
 # The default browser is the first thing the step asks for, in the terminal, with
 # the browser that is already the default selected, so pressing Enter keeps it.
-# A run that cannot ask leaves the default alone, and
+# That answer is all the step acts on: the browser that is chosen is the one that
+# gets installed, configured and made the default, and the others are left
+# alone. A run that cannot ask leaves the default alone, and
 # OMARCHY_POSTINSTALL_BROWSER answers the question without asking:
 #
 #   OMARCHY_POSTINSTALL_BROWSER=helium ./install.sh --only browser
 #
-# The browsers are installed after the answer, and the one that was chosen
-# becomes the default. Removing a browser from BROWSERS only stops this step
-# from installing it; it never removes a browser that is already there.
+# BROWSERS is the list of options in the menu. Taking a browser out of it only
+# takes it out of the menu; it never removes a browser that is already there.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -521,31 +522,30 @@ make_default() {
 
 # ---- Run ------------------------------------------------------------------
 
-# The question comes first. Asking it before anything is installed means the
-# choice is made before the first sudo prompt, and the answer is what the step
-# ends with whatever happens in between.
+# The question comes first, and the answer is all the step acts on: the browser
+# that is chosen is the one that gets installed, configured and made the
+# default. The others are left alone, installed or not.
 chosen="$(choose_default_browser)"
 
 contains_step "$chosen" "${BROWSERS[@]}" ||
-  die "The default browser '$chosen' is not one of the installed ones: ${BROWSERS[*]}"
+  die "The browser '$chosen' is not one of the available ones: ${BROWSERS[*]}"
 
-for browser in "${BROWSERS[@]}"; do
-  # A browser that is already installed and configured is left alone: the step
-  # is here to set the default, and redoing a setup that is in place only asks
-  # for a password and risks undoing what the user changed.
-  if browser_configured "$browser"; then
-    refresh_native_hosts "$browser"
-    ok "$(browser_label "$browser") is already installed and configured"
-    continue
-  fi
-
-  case "$browser" in
+if browser_configured "$chosen"; then
+  # Everything that needs a package or a privilege is in place, so nothing is
+  # installed and no password is asked for. The native messaging hosts are the
+  # one part of the setup that lives in the profile and drifts when Omarchy
+  # updates its templates; they need no privilege, so they are brought up to
+  # date and the browser is otherwise left alone.
+  refresh_native_hosts "$chosen"
+  ok "$(browser_label "$chosen") is already installed and configured"
+else
+  case "$chosen" in
     brave-origin) install_brave_origin ;;
     helium) install_helium ;;
-    *) die "Unknown browser in BROWSERS: $browser" ;;
+    *) die "Unknown browser: $chosen" ;;
   esac
-done
+fi
 
 make_default "$chosen"
 
-ok "The browsers are installed and $chosen is the default"
+ok "$(browser_label "$chosen") is the default browser"

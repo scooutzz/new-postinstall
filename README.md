@@ -584,6 +584,7 @@ new-postinstall/
 │   ├── 80-fzf-theme.sh
 │   └── 90-hyprland.sh
 └── tests/
+    ├── browser-check.sh # the browser step, against stubbed commands
     └── shell-check.sh  # the shell opens, with no error and no background color
 ```
 
