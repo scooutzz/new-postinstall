@@ -12,12 +12,13 @@
 declare -a STEP_ORDER=(
   remove-preinstalls
   neovim
+  install-apps
   browser
   shell
-  install-apps
   bitwarden
   virt-manager
   ente-auth
+  plugins
   tailscale
   mongodb
   tmux
@@ -28,12 +29,13 @@ declare -a STEP_ORDER=(
 declare -A STEP_SCRIPT=(
   [remove-preinstalls]="steps/05-remove-preinstalls.sh"
   [neovim]="steps/10-neovim.sh"
+  [install-apps]="steps/15-install-apps.sh"
   [browser]="steps/20-browser.sh"
   [shell]="steps/25-shell.sh"
-  [install-apps]="steps/15-install-apps.sh"
   [bitwarden]="steps/30-bitwarden.sh"
   [virt-manager]="steps/35-virt-manager.sh"
   [ente-auth]="steps/40-ente-auth.sh"
+  [plugins]="steps/45-omarchy-plugins.sh"
   [tailscale]="steps/50-tailscale.sh"
   [mongodb]="steps/60-mongodb-compass.sh"
   [tmux]="steps/70-tmux.sh"
@@ -44,12 +46,13 @@ declare -A STEP_SCRIPT=(
 declare -A STEP_TITLE=(
   [remove-preinstalls]="Remove the preinstalled applications"
   [neovim]="Neovim configuration"
+  [install-apps]="Applications"
   [browser]="Brave Origin browser"
   [shell]="Shell line editor"
-  [install-apps]="Applications"
   [bitwarden]="Bitwarden password manager"
   [virt-manager]="virt-manager with QEMU/KVM"
   [ente-auth]="Ente Auth authenticator"
+  [plugins]="Omarchy shell plugins"
   [tailscale]="Tailscale mesh VPN"
   [mongodb]="MongoDB Compass"
   [tmux]="tmux configuration"
@@ -119,7 +122,7 @@ run_steps() {
 
 # Print what each step did.
 print_summary() {
-  local id status
+  local id status color
 
   printf '\n%sSummary%s\n' "$C_BOLD" "$C_RESET"
   for id in "${STEP_ORDER[@]}"; do
