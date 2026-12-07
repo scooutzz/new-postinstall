@@ -49,7 +49,7 @@ instead of quietly doing nothing.
 | `remove-preinstalls` | Turns off the preinstalled keybindings and removes the applications that are not used |
 | `neovim` | Installs Neovim and the config from `github.com/scooutzz/nvim` |
 | `install-apps` | Installs the applications that replace the preinstalls |
-| `browser` | Installs Brave Origin and makes it the default browser |
+| `browser` | Installs the browsers and makes one of them the default |
 | `shell` | Installs ble.sh, the line editor of bash |
 | `bitwarden` | Installs Bitwarden (the app) and the CLI through mise |
 | `virt-manager` | Installs virt-manager with QEMU/KVM and opens the media to the VMs |
@@ -109,6 +109,61 @@ git -C ~/.local/share/omarchy-postinstall/neovim pull
 
 A `~/.config/nvim` that already is a checkout of the same repository is moved
 to the new place instead of being cloned again, so nothing is lost.
+
+### Browsers
+
+The `browser` step installs every browser in its `BROWSERS` list and makes
+`DEFAULT_BROWSER` the default. Both are at the top of the step:
+
+```bash
+readonly BROWSERS=(brave-origin helium)
+readonly DEFAULT_BROWSER="${OMARCHY_POSTINSTALL_BROWSER:-brave-origin}"
+```
+
+The default can be overridden for a single run, which is the selector:
+
+```bash
+OMARCHY_POSTINSTALL_BROWSER=helium ./install.sh --only browser
+```
+
+Taking a browser out of `BROWSERS` only stops the step from installing it; it
+never removes a browser that is already there.
+
+**Brave Origin** goes through `omarchy install browser brave-origin`, which
+does the whole setup.
+
+**Helium** is not one of the browsers Omarchy knows, so the step does the same
+setup itself. Helium is a Chromium fork, and it ends up with exactly what an
+Omarchy Chromium browser has:
+
+| What | How |
+| --- | --- |
+| The three bundled extensions | `--load-extension` in `~/.config/helium-browser-flags.conf`, the same flags file Omarchy gives Chromium, copied from `$OMARCHY_PATH/config/chromium-flags.conf` |
+| The native messaging hosts | `com.omarchy.copy_url` and `com.omarchy.ytdlp` written into `~/.config/net.imput.helium/NativeMessagingHosts/`, from the templates Omarchy ships |
+| The managed policies | Helium reads the **Chromium** policy directory, so it inherits `omarchy.json`, the recommended policy and the low-memory policy that Chromium already has |
+| The theme color | `omarchy-theme-set-browser` writes `color.json` into that same directory, so the browser follows the theme like every other one |
+| The system title bar | the profile is seeded with `custom_chrome_frame: false`, so a floating window gets the Omarchy titlebar |
+
+The policy directory is not assumed: Chromium embeds the path it was built with
+in the binary, and the step reads it from there, falling back to
+`/etc/chromium/policies` when it cannot. A machine without Chromium has no such
+directory, so the step creates it and installs the default and recommended
+policies.
+
+Two details that are easy to get wrong:
+
+- **The extension policy of Chrome must not be there.** Chrome force-installs
+  the bundled extensions through `ExtensionSettings`, because it ignores
+  `--load-extension`. Chromium refuses that switch while the policy is in
+  force, so the policy in the directory Helium reads would both block the
+  switch and install the extensions twice. The step warns when it finds it.
+- **The flags file is the whole of the extension setup.** Helium has no
+  `--load-extension` equivalent of its own, and the wrapper of the AUR package
+  is what reads the flags file and passes them to the binary. A flags file that
+  already holds something else is backed up and replaced, so nothing is lost.
+
+Helium is not the default until you ask for it, and the step never removes the
+browser that was the default before.
 
 ### Bitwarden
 
