@@ -6,8 +6,10 @@
 # same native messaging hosts, the same managed policies and the same theme
 # color.
 #
-# The one that becomes the default is DEFAULT_BROWSER. Change it here, or
-# override it for a single run:
+# The default browser is chosen in the terminal: the step asks which one it
+# should be, with the browser that is already the default selected, so pressing
+# Enter keeps it. A run that cannot ask leaves the default alone, and
+# OMARCHY_POSTINSTALL_BROWSER answers the question without asking:
 #
 #   OMARCHY_POSTINSTALL_BROWSER=helium ./install.sh --only browser
 #
@@ -26,7 +28,9 @@ readonly BROWSERS=(
   helium
 )
 
-readonly DEFAULT_BROWSER="${OMARCHY_POSTINSTALL_BROWSER:-brave-origin}"
+# The browser that becomes the default when the question cannot be asked and
+# the current default is not one of the installed browsers.
+readonly FALLBACK_BROWSER="brave-origin"
 
 # ---- Helium ----------------------------------------------------------------
 
@@ -228,6 +232,73 @@ install_helium() {
 
 # ---- The default ----------------------------------------------------------
 
+# "brave-origin" -> "Brave Origin", so the menu reads like a name and not like
+# the id the rest of the step uses.
+browser_label() {
+  local id="$1" word label=""
+
+  for word in ${id//-/ }; do
+    label+="${label:+ }${word^}"
+  done
+
+  printf '%s\n' "$label"
+}
+
+# "Brave Origin" -> "brave-origin".
+browser_id() {
+  printf '%s\n' "${1,,}" | tr ' ' '-'
+}
+
+# The browser that is the default right now, as an id.
+current_default_browser() {
+  local current
+
+  current="$(omarchy cmd default browser 2>/dev/null || true)"
+  printf '%s\n' "${current%.desktop}"
+}
+
+# Which browser becomes the default.
+#
+# An answer given in the environment wins and asks nothing. Otherwise the
+# question is asked in the terminal, with the current default already selected,
+# so pressing Enter changes nothing. A run that cannot ask leaves the default
+# alone when it is one of the installed browsers.
+choose_default_browser() {
+  local current chosen id
+  local -a options=()
+
+  if [[ -n ${OMARCHY_POSTINSTALL_BROWSER:-} ]]; then
+    printf '%s\n' "$OMARCHY_POSTINSTALL_BROWSER"
+    return 0
+  fi
+
+  current="$(current_default_browser)"
+
+  for id in "${BROWSERS[@]}"; do
+    options+=("$(browser_label "$id")")
+  done
+
+  if [[ -t 0 && -t 1 ]] && has_cmd gum && [[ ${OMARCHY_POSTINSTALL_ASSUME_YES:-} != "1" ]]; then
+    chosen="$(printf '%s\n' "${options[@]}" |
+      gum choose --header "Which browser should be the default?" \
+        --selected "$(browser_label "${current:-$FALLBACK_BROWSER}")" || true)"
+
+    if [[ -n "$chosen" ]]; then
+      printf '%s\n' "$(browser_id "$chosen")"
+      return 0
+    fi
+
+    warn "No browser was chosen; the default is left as it is"
+  fi
+
+  if contains_step "$current" "${BROWSERS[@]}"; then
+    printf '%s\n' "$current"
+    return 0
+  fi
+
+  printf '%s\n' "$FALLBACK_BROWSER"
+}
+
 # The handlers Omarchy reads back are in mimeapps.list, where the browser
 # itself is kept, so xdg-settings must not see the desktop-specific list.
 make_default_helium() {
@@ -278,9 +349,11 @@ for browser in "${BROWSERS[@]}"; do
   esac
 done
 
-contains_step "$DEFAULT_BROWSER" "${BROWSERS[@]}" ||
-  die "The default browser '$DEFAULT_BROWSER' is not one of the installed ones: ${BROWSERS[*]}"
+chosen="$(choose_default_browser)"
 
-make_default "$DEFAULT_BROWSER"
+contains_step "$chosen" "${BROWSERS[@]}" ||
+  die "The default browser '$chosen' is not one of the installed ones: ${BROWSERS[*]}"
 
-ok "The browsers are installed and $DEFAULT_BROWSER is the default"
+make_default "$chosen"
+
+ok "The browsers are installed and $chosen is the default"

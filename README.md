@@ -112,22 +112,26 @@ to the new place instead of being cloned again, so nothing is lost.
 
 ### Browsers
 
-The `browser` step installs every browser in its `BROWSERS` list and makes
-`DEFAULT_BROWSER` the default. Both are at the top of the step:
+The `browser` step installs every browser in its `BROWSERS` list, and then asks
+which one should be the default:
 
-```bash
-readonly BROWSERS=(brave-origin helium)
-readonly DEFAULT_BROWSER="${OMARCHY_POSTINSTALL_BROWSER:-brave-origin}"
+```
+Which browser should be the default?
+> Brave Origin
+  Helium
 ```
 
-The default can be overridden for a single run, which is the selector:
+The browser that is already the default comes selected, so pressing Enter
+changes nothing. Taking a browser out of `BROWSERS` only stops the step from
+installing it; it never removes a browser that is already there.
+
+A run that cannot ask — no terminal, or `OMARCHY_POSTINSTALL_ASSUME_YES=1` —
+leaves the default alone when it is one of the installed browsers. An answer can
+also be given up front, which asks nothing:
 
 ```bash
 OMARCHY_POSTINSTALL_BROWSER=helium ./install.sh --only browser
 ```
-
-Taking a browser out of `BROWSERS` only stops the step from installing it; it
-never removes a browser that is already there.
 
 **Brave Origin** goes through `omarchy install browser brave-origin`, which
 does the whole setup.
