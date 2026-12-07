@@ -243,14 +243,18 @@ confirm() {
   [[ $answer == [yY] || $answer == [yY][eE][sS] ]]
 }
 
-# Add or replace a managed block in a file. The block is delimited by markers,
-# so it can be updated without touching anything else in the file, and it can
-# be removed by deleting the block.
+# Add or replace a managed block in a file. The block is delimited by markers
+# that carry a name, so it can be updated without touching anything else in the
+# file, and it can be removed by deleting the block.
+#
+# The name is what keeps two steps that write to the same file from erasing
+# each other's block, so every step passes its own.
 write_managed_block() {
   local file="$1"
   local content="$2"
-  local begin="# >>> omarchy-postinstall >>>"
-  local end="# <<< omarchy-postinstall <<<"
+  local name="${3:-omarchy-postinstall}"
+  local begin="# >>> $name >>>"
+  local end="# <<< $name <<<"
   local temporary
 
   mkdir -p -- "$(dirname -- "$file")"
@@ -268,6 +272,31 @@ write_managed_block() {
   # Writing through the original file keeps its permissions and ownership.
   cat "$temporary" >"$file"
   rm -f -- "$temporary"
+}
+
+# Remove a managed block from a file. A file that does not hold the block is
+# left alone, so this is safe to call on every run: it is how a step drops the
+# block an older version of itself wrote under another name.
+remove_managed_block() {
+  local file="$1"
+  local name="${2:-omarchy-postinstall}"
+  local begin="# >>> $name >>>"
+  local end="# <<< $name <<<"
+  local temporary
+
+  [[ -f "$file" ]] || return 0
+  grep -qxF -- "$begin" "$file" || return 0
+
+  temporary="$(mktemp)"
+
+  sed "\|^$begin\$|,\|^$end\$|d" "$file" |
+    awk '{ lines[NR] = $0 } END { last = NR; while (last > 0 && lines[last] == "") last--; for (i = 1; i <= last; i++) print lines[i] }' \
+      >"$temporary"
+
+  cat "$temporary" >"$file"
+  rm -f -- "$temporary"
+
+  ok "Removed the '$name' block from $file"
 }
 
 # The desktop entry id of an installed application by name.

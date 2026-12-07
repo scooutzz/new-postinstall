@@ -91,9 +91,17 @@ done
 # The block goes at the end of the profile: ble.sh is loaded without taking
 # over the terminal, and only then attaches, so the prompt and the completions
 # of the Omarchy setup are already in place.
+#
+# The block carries the name of this step, so the block the fzf step writes in
+# the same file does not erase it.
 write_managed_block "$BASHRC" \
   "[[ \$- == *i* ]] && source -- \"$Blesh_FILE\" --attach=none
-[[ \${BLE_VERSION-} ]] && ble-attach"
+[[ \${BLE_VERSION-} ]] && ble-attach" \
+  "omarchy-postinstall:shell"
+
+# An earlier version of this step wrote the block without a name, which is the
+# block the fzf step used to overwrite. Drop it now that the named one is there.
+remove_managed_block "$BASHRC" "omarchy-postinstall"
 
 # A shell that starts and loads the line editor is the proof it works. ble.sh
 # needs a real interactive terminal, so the check runs one under a pty.

@@ -40,9 +40,11 @@ cat >"$UWSM_ENV_FILE" <<EOF
 export FZF_DEFAULT_OPTS="\$("$FZF_THEME_BIN" 2>/dev/null || echo '--color=base16')"
 EOF
 
-# Interactive shells read this one.
+# Interactive shells read this one. The block carries the name of this step, so
+# the block the shell step writes in the same file does not erase it.
 write_managed_block "$BASHRC" \
-  "export FZF_DEFAULT_OPTS=\"\$(\"$FZF_THEME_BIN\" 2>/dev/null || echo '--color=base16')\""
+  "export FZF_DEFAULT_OPTS=\"\$(\"$FZF_THEME_BIN\" 2>/dev/null || echo '--color=base16')\"" \
+  "omarchy-postinstall:fzf"
 
 # Apply it to the applications started from now on, without waiting for the
 # next session.
