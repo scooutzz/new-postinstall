@@ -154,6 +154,19 @@ in the binary, and the step reads it from there, falling back to
 directory, so the step creates it and installs the default and recommended
 policies.
 
+#### A browser that is already installed and configured
+
+A browser that already has everything is left alone. The step refreshes its
+native messaging hosts — which live in the profile and drift when Omarchy
+updates its templates, and need no privilege — and then makes it the default.
+Nothing is installed, no password is asked for, and nothing the user changed is
+undone. A browser that is missing any of it is set up from scratch.
+
+"Configured" means the parts that need a package or a privilege are in place:
+the browser is installed, its policy directory exists, its flags file loads the
+bundled extensions and its profile has preferences. The theme is not part of it,
+because Omarchy applies the theme color to every browser on every theme change.
+
 Two details that are easy to get wrong:
 
 - **The extension policy of Chrome must not be there.** Chrome force-installs
@@ -164,7 +177,9 @@ Two details that are easy to get wrong:
 - **The flags file is the whole of the extension setup.** Helium has no
   `--load-extension` equivalent of its own, and the wrapper of the AUR package
   is what reads the flags file and passes them to the binary. A flags file that
-  already holds something else is backed up and replaced, so nothing is lost.
+  is already there is never replaced: only the extensions it does not load yet
+  are added to its last `--load-extension` switch, so whatever the user put in
+  it stays — and a file that already loads all three is left exactly as it is.
 
 Helium is not the default until you ask for it, and the step never removes the
 browser that was the default before.

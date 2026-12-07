@@ -120,22 +120,125 @@ ensure_helium_policy_dir() {
   fi
 }
 
+# The extensions Omarchy ships and loads in its Chromium browsers.
+shipped_extensions() {
+  sed -n 's/^--load-extension=//p' "$OMARCHY_FLAGS" | tr ',' '\n' | sed '/^$/d'
+}
+
+# The extensions a flags file loads: the last --load-extension switch outside a
+# comment, which may share its line with other switches. Chromium reads the
+# last one, so that is the one that counts.
+loaded_extensions() {
+  local file="$1"
+
+  [[ -r "$file" ]] || return 0
+
+  awk '{
+    line = $0
+    sub(/(^|[[:space:]])#.*$/, "", line)
+    for (i = 1; i <= NF; i++) {
+      field = $i
+      if (field ~ /^--load-extension=/) last = substr(field, 18)
+    }
+  } END { print last }' "$file"
+}
+
+# The shipped extensions a flags file does not load yet, one per line.
+missing_extensions() {
+  local file="$1" loaded extension
+
+  loaded=",$(loaded_extensions "$file"),"
+
+  while IFS= read -r extension; do
+    [[ -n "$extension" ]] || continue
+    [[ "$loaded" == *",$extension,"* ]] || printf '%s\n' "$extension"
+  done < <(shipped_extensions)
+}
+
+# Add the missing extensions to the last --load-extension switch of a flags
+# file, leaving every other switch and every comment alone. A file with no such
+# switch at all gets one appended.
+add_missing_extensions() {
+  local file="$1" missing="$2" temporary
+
+  temporary="$(mktemp)"
+
+  if awk -v missing="$missing" '
+    function active(line) {
+      sub(/(^|[[:space:]])#.*$/, "", line)
+      return line
+    }
+    FNR == NR {
+      if (active($0) ~ /(^|[[:space:]])--load-extension=/) target = FNR
+      next
+    }
+    FNR == target {
+      line = $0
+      sub(/--load-extension=[^[:space:]]*/, "&," missing, line)
+      print line
+      next
+    }
+    { print }
+    END { exit !target }
+  ' "$file" "$file" >"$temporary"; then
+    cat "$temporary" >"$file"
+    rm -f -- "$temporary"
+  else
+    rm -f -- "$temporary"
+    [[ -z $(tail -c1 "$file") ]] || printf '\n' >>"$file"
+    printf -- '--load-extension=%s\n' "$missing" >>"$file"
+  fi
+}
+
 # The flags Omarchy gives its Chromium browsers: the Wayland and keyring
 # switches, and the --load-extension line that loads the three bundled
 # extensions (Copy URL, Download Video and WhatsApp Slim).
+#
+# A flags file that is already there is never replaced: only the extensions it
+# does not load yet are added, which keeps whatever the user put in it.
 install_helium_flags() {
+  local missing
+
   [[ -r "$OMARCHY_FLAGS" ]] || die "Missing the Omarchy Chromium flags: $OMARCHY_FLAGS"
 
-  if [[ -f "$HELIUM_FLAGS" ]] && cmp -s -- "$OMARCHY_FLAGS" "$HELIUM_FLAGS"; then
-    ok "$HELIUM_FLAGS already holds the Omarchy flags"
+  if [[ ! -f "$HELIUM_FLAGS" ]]; then
+    mkdir -p -- "$(dirname -- "$HELIUM_FLAGS")"
+    install -m 0644 -- "$OMARCHY_FLAGS" "$HELIUM_FLAGS" ||
+      die "Could not install $HELIUM_FLAGS"
+
+    ok "Installed the Omarchy flags in $HELIUM_FLAGS"
     return 0
   fi
 
-  backup_path "$HELIUM_FLAGS"
-  install -m 0644 -- "$OMARCHY_FLAGS" "$HELIUM_FLAGS" ||
-    die "Could not install $HELIUM_FLAGS"
+  missing="$(missing_extensions "$HELIUM_FLAGS" | paste -sd,)"
 
-  ok "Installed the Omarchy flags in $HELIUM_FLAGS"
+  if [[ -z "$missing" ]]; then
+    ok "$HELIUM_FLAGS already loads the bundled extensions"
+    return 0
+  fi
+
+  log "Adding the bundled extensions to $HELIUM_FLAGS"
+  add_missing_extensions "$HELIUM_FLAGS" "$missing" ||
+    die "Could not add the extensions to $HELIUM_FLAGS"
+
+  ok "The bundled extensions were added to $HELIUM_FLAGS"
+}
+
+# The command a native messaging host runs.
+native_host_path() {
+  case "$1" in
+    com.omarchy.copy_url) printf '%s\n' "$OMARCHY_ROOT/bin/omarchy-chromium-copy-url-host" ;;
+    com.omarchy.ytdlp) printf '%s\n' "$OMARCHY_ROOT/bin/omarchy-chromium-ytdlp-host" ;;
+    *) return 1 ;;
+  esac
+}
+
+# The manifest a native messaging host has to hold, with the path of the host
+# filled in.
+native_host_manifest() {
+  local name="$1" host="$2"
+
+  sed "s|__HOST_PATH__|$host|g" "$HOST_TEMPLATES/$name.json"
 }
 
 # The bundled extensions talk to two native messaging hosts, which have to be
@@ -143,11 +246,12 @@ install_helium_flags() {
 # Omarchy know the profiles of the browsers it ships, and Helium's is not among
 # them.
 install_native_host() {
-  local name="$1" host="$2"
+  local name="$1" directory="$2"
   local template="$HOST_TEMPLATES/$name.json"
-  local directory="$HELIUM_PROFILE/NativeMessagingHosts"
   local target="$directory/$name.json"
-  local temporary
+  local host temporary
+
+  host="$(native_host_path "$name")" || die "Unknown native host: $name"
 
   [[ -r "$template" ]] || {
     warn "Missing the native host template: $template"
@@ -161,7 +265,7 @@ install_native_host() {
   mkdir -p -- "$directory"
   temporary="$(mktemp --tmpdir="$directory" ".$name.XXXXXXXX")"
 
-  if ! sed "s|__HOST_PATH__|$host|g" "$template" >"$temporary"; then
+  if ! native_host_manifest "$name" "$host" >"$temporary"; then
     rm -f -- "$temporary"
     die "Could not build the native host $name"
   fi
@@ -209,10 +313,7 @@ install_helium() {
   ensure_helium_policy_dir "$(helium_policy_dir)"
   install_helium_flags
 
-  install_native_host "com.omarchy.copy_url" \
-    "$OMARCHY_ROOT/bin/omarchy-chromium-copy-url-host"
-  install_native_host "com.omarchy.ytdlp" \
-    "$OMARCHY_ROOT/bin/omarchy-chromium-ytdlp-host"
+  refresh_native_hosts helium
 
   seed_helium_title_bar
 
@@ -229,6 +330,66 @@ install_helium() {
   fi
 
   ok "Helium is installed and set up like an Omarchy browser"
+}
+
+# ---- Already installed and configured --------------------------------------
+
+# The profile directory of a browser, which is where its native messaging hosts
+# live.
+browser_profile() {
+  case "$1" in
+    brave-origin) printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/BraveSoftware/Brave-Origin" ;;
+    helium) printf '%s\n' "$HELIUM_PROFILE" ;;
+    *) return 1 ;;
+  esac
+}
+
+# True when everything the setup of this step needs a package or a privilege for
+# is already in place: the browser is installed, its policy directory exists,
+# its flags file loads the bundled extensions and its profile has preferences.
+#
+# The theme is not part of it, because Omarchy applies the theme color to every
+# browser on every theme change. The native messaging hosts are not part of it
+# either: they live in the profile and drift when Omarchy updates its templates,
+# and refreshing them needs no privilege, so they are brought up to date
+# without reinstalling anything.
+#
+# A flags file counts as configured when it loads the bundled extensions, not
+# when it is identical to the one Omarchy ships: the file belongs to the user,
+# and the check Omarchy runs for its own browsers asks the same question.
+browser_configured() {
+  local browser="$1" flags
+
+  case "$browser" in
+    brave-origin)
+      has_cmd brave-origin || return 1
+      [[ -d /etc/brave/policies/managed ]] || return 1
+      flags="${XDG_CONFIG_HOME:-$HOME/.config}/brave-origin-flags.conf"
+      ;;
+    helium)
+      has_cmd "$HELIUM_COMMAND" || return 1
+      [[ -d "$(helium_policy_dir)" ]] || return 1
+      flags="$HELIUM_FLAGS"
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+
+  [[ -f "$flags" && -z "$(missing_extensions "$flags")" ]] || return 1
+  [[ -e "$(browser_profile "$browser")/Default/Preferences" ]] || return 1
+
+  return 0
+}
+
+# The native messaging hosts of a browser, registered in its own profile.
+refresh_native_hosts() {
+  local browser="$1" directory
+
+  directory="$(browser_profile "$browser")/NativeMessagingHosts"
+
+  install_native_host "com.omarchy.copy_url" "$directory"
+  install_native_host "com.omarchy.ytdlp" "$directory"
 }
 
 # ---- The default ----------------------------------------------------------
@@ -330,6 +491,11 @@ make_default_helium() {
 make_default() {
   local browser="$1"
 
+  if [[ "$(current_default_browser)" == "$browser" ]]; then
+    ok "$(browser_label "$browser") is already the default browser"
+    return 0
+  fi
+
   case "$browser" in
     brave-origin)
       log "Making Brave Origin the default browser"
@@ -364,6 +530,15 @@ contains_step "$chosen" "${BROWSERS[@]}" ||
   die "The default browser '$chosen' is not one of the installed ones: ${BROWSERS[*]}"
 
 for browser in "${BROWSERS[@]}"; do
+  # A browser that is already installed and configured is left alone: the step
+  # is here to set the default, and redoing a setup that is in place only asks
+  # for a password and risks undoing what the user changed.
+  if browser_configured "$browser"; then
+    refresh_native_hosts "$browser"
+    ok "$(browser_label "$browser") is already installed and configured"
+    continue
+  fi
+
   case "$browser" in
     brave-origin) install_brave_origin ;;
     helium) install_helium ;;
