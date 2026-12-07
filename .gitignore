@@ -2,5 +2,5 @@
 *.bak.*
 *.bak.*.*
 
-# Criado pelo language server do Lua, nao faz parte da configuracao.
+# Created by the Lua language server; it is not part of the configuration.
 config/hypr/.luarc.json

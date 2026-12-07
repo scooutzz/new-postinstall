@@ -1,176 +1,244 @@
 # new-postinstall
 
-Postinstall pessoal para o [Omarchy](https://omarchy.org/), reescrito com os
-padrões do próprio Omarchy.
+A personal postinstall for [Omarchy](https://omarchy.org/), written with the
+conventions Omarchy itself uses.
 
-A ideia é simples: cada passo é um script independente, roda uma vez e pode
-rodar de novo sem quebrar nada. Nada é apagado sem backup antes, e tudo que
-depende do Omarchy passa pelo `omarchy` CLI em vez de `pacman`/`systemctl`
-soltos.
+The idea is simple: every step is an independent script, it runs once and it
+can run again without breaking anything. Nothing is deleted without a backup
+first, and everything that depends on Omarchy goes through the `omarchy` CLI
+instead of raw `pacman`/`systemctl` calls.
 
-## Requisitos
+## Requirements
 
-- Omarchy instalado (`omarchy` no `PATH`).
-- Rodar como o usuário normal. Os passos pedem a senha do `sudo` quando
-  precisam de privilégio; não rode o script inteiro com `sudo`.
+- Omarchy installed, with `omarchy` on the `PATH`.
+- Run it as your normal user. The steps ask for the `sudo` password when they
+  need a privilege; do not run the whole script with `sudo`.
 
-## Uso
+## Usage
 
 ```bash
 cd ~/new-postinstall
 ./install.sh
 ```
 
-O script executa todos os passos na ordem, continua depois de uma falha e
-fecha com um resumo do que passou e do que falhou.
+The script runs every step in order, keeps going after a failure and closes
+with a summary of what passed and what failed.
 
 ```bash
-./install.sh --list              # lista os passos
-./install.sh --only neovim       # roda só um passo
+./install.sh --list              # list the steps
+./install.sh --only neovim       # run a single step
 ./install.sh --only neovim,browser
-./install.sh --skip tailscale    # pula um passo
-./install.sh --fail-fast         # para no primeiro erro
+./install.sh --skip tailscale    # skip a step
+./install.sh --fail-fast         # stop at the first failure
 ```
 
-Cada passo também roda sozinho:
+Every step also runs on its own:
 
 ```bash
-bash steps/40-tailscale.sh
+bash steps/50-tailscale.sh
 ```
 
-## Passos
+A step that has to ask a question needs a terminal. In a run that has none,
+set `OMARCHY_POSTINSTALL_ASSUME_YES=1` to answer yes; without it the step fails
+instead of quietly doing nothing.
 
-| Passo | O que faz |
+## Steps
+
+| Step | What it does |
 | --- | --- |
-| `neovim` | Instala o Neovim e a config de `github.com/scooutzz/nvim` |
-| `browser` | Instala o Brave Origin e define como navegador padrão |
-| `shell` | Instala o ble.sh, o line editor do bash |
-| `bitwarden` | Instala o Bitwarden (app) e a CLI via mise |
-| `virt-manager` | Instala o virt-manager com QEMU/KVM e abre a mídia para as VMs |
-| `ente-auth` | Instala o Ente Auth, o autenticador de TOTP |
-| `tailscale` | Instala o serviço do Tailscale, ajusta as preferências e o plugin da barra |
-| `mongodb` | Instala o MongoDB Compass e gera um launcher adapted à máquina |
-| `tmux` | Instala o tmux e aplica a config do repositório |
-| `fzf` | Pinta o fzf com as cores do tema do Omarchy |
-| `hyprland` | Instala o config do Hyprland e recarrega |
+| `remove-preinstalls` | Removes the applications Omarchy preinstalls |
+| `neovim` | Installs Neovim and the config from `github.com/scooutzz/nvim` |
+| `install-apps` | Installs the applications that replace the preinstalls |
+| `browser` | Installs Brave Origin and makes it the default browser |
+| `shell` | Installs ble.sh, the line editor of bash |
+| `bitwarden` | Installs Bitwarden (the app) and the CLI through mise |
+| `virt-manager` | Installs virt-manager with QEMU/KVM and opens the media to the VMs |
+| `ente-auth` | Installs Ente Auth, the TOTP authenticator |
+| `plugins` | Installs the Omarchy shell plugins from their git repositories |
+| `tailscale` | Installs the Tailscale service, its preferences and the bar widget |
+| `mongodb` | Installs MongoDB Compass and generates a launcher adapted to the machine |
+| `tmux` | Installs tmux and applies the configuration of this repository |
+| `fzf` | Paints every fzf with the colors of the Omarchy theme |
+| `hyprland` | Installs the Hyprland config and reloads it |
+
+The number in the name of a script is its position in the run order.
+
+### Preinstalls and applications
+
+The `remove-preinstalls` step removes what Omarchy ships and the machine does
+not need: the web apps, the terminal applications, the packages and the
+keybindings that come with them.
+
+Only what Omarchy itself ships is removed. A web app is removed when it has a
+launcher of the same name in `$OMARCHY_PATH/applications`, which is where
+Omarchy keeps the templates of the ones it preinstalls. Anything else in
+`~/.local/share/applications` was installed by hand, or by another step of this
+postinstall, and stays where it is. The package list mirrors
+`omarchy remove preinstalls`.
+
+The `install-apps` step brings back what is actually wanted: the WhatsApp and
+Discord web apps, the Omarchy applications, Flea as the file manager and the
+ArtCraft launcher from the AUR.
+
+**Flea writes into `config/hypr/bindings.lua`.** `flea --default` adds its own
+block to the Hyprland bindings, and that file is a link to the repository, so
+running the step edits the file in git. That is intended: the repository is the
+single copy.
 
 ### Neovim
 
-A config fica num checkout do Git em
-`~/.local/share/omarchy-postinstall/neovim` e `~/.config/nvim` vira um
-symlink para lá. Isso mantém o histórico do Git e permite atualizar com:
+The configuration lives in its own git checkout under
+`~/.local/share/omarchy-postinstall/neovim`, and `~/.config/nvim` becomes a
+symlink to it. That keeps the git history and allows an update with:
 
 ```bash
 git -C ~/.local/share/omarchy-postinstall/neovim pull
 ```
 
-Se já existia um `~/.config/nvim` que era um checkout do mesmo repositório, ele
-é movido para o novo lugar em vez de ser clonado de novo — nada se perde.
+A `~/.config/nvim` that already is a checkout of the same repository is moved
+to the new place instead of being cloned again, so nothing is lost.
 
 ### Bitwarden
 
-O app desktop vem do repositório oficial (`omarchy pkg add bitwarden`) e não
-tem conflito nenhum.
+The desktop app comes from the official repository (`omarchy pkg add bitwarden`)
+and has no conflict at all.
 
-A CLI é o problema: o pacote `bitwarden-cli` do Arch é um build em Node e
-depende de `nodejs-lts-jod`, que **conflita com `nodejs`** — o pacote que o
-`yt-dlp` exige. Instalar a CLI pelo pacman obrigaria a remover o `nodejs` (e
-junto o `yt-dlp`), o que não faz sentido.
+The CLI is the problem: the `bitwarden-cli` package of Arch is a Node build and
+depends on `nodejs-lts-jod`, which **conflicts with `nodejs`** — the package
+`yt-dlp` requires. Installing the CLI through pacman would mean removing
+`nodejs` (and `yt-dlp` with it), which makes no sense.
 
-Por isso a CLI é instalada pelo mise, que é a mesma via que o Omarchy usa para
-as outras ferramentas npm:
+So the CLI is declared in the global mise configuration instead:
 
 ```bash
-omarchy mise install npm:@bitwarden/cli bw
+mise use -g npm:@bitwarden/cli
 ```
 
-Isso cria o wrapper `~/.local/bin/bw` e usa o Node que você já gerencia pelo
-mise — o `nodejs` do sistema fica intacto para o `yt-dlp`. Como o mise
-instala no primeiro uso, o passo chama `bw --version` uma vez para garantir
-que a CLI funciona.
+That puts `bw` on the `PATH` through the shims of mise and uses the Node you
+already manage; the system `nodejs` stays untouched for `yt-dlp`. The step calls
+`bw --version` once to make sure the CLI really answers.
+
+> `omarchy mise install` is not used on purpose. It used to write a wrapper in
+> `~/.local/bin`; today it only retires the wrapper an older Omarchy release
+> left behind and installs nothing, so a step that calls it installs no CLI on
+> a new machine.
 
 ### virt-manager
 
-O gerenciador de máquinas virtuais com aceleração de hardware. O passo instala
-a pilha inteira e resolve os três problemas que aparecem quando ele é
-instalado sozinho.
+The virtual machine manager with hardware acceleration. The step installs the
+whole stack and solves the three problems that show up when it is installed on
+its own.
 
-**O QEMU em si.** O `virt-manager` não traz o emulador: sem o `qemu-desktop` o
-libvirt não consegue sondar as capacidades do host e **toda** conexão em
-`qemu:///system` morre com `Timeout was reached`. Com o emulador presente, a
-máquina roda com `-accel kvm` de verdade, não em emulação.
+**QEMU itself.** `virt-manager` does not bring the emulator: without
+`qemu-desktop` libvirt cannot probe the capabilities of the host and **every**
+connection to `qemu:///system` dies with `Timeout was reached`. With the
+emulator present the machine runs with `-accel kvm` for real, not in emulation.
 
-**Os daemons.** O libvirt 12 tira os drivers dos daemons monolíticos e os
-distribui em daemons separados (`virtqemud`, `virtnetworkd`, `virtstoraged`,
-...). Sem o `virtstoraged` rodando, o pool de armazenamento simplesmente não existe:
-`virsh pool-list` volta vazio e nenhum `virsh` acha a imagem de disco. O passo
-habilita os sockets de todos eles, então eles sobem na primeira conexão.
+**The daemons.** libvirt 12 takes the drivers out of the monolithic daemons and
+spreads them over separate ones (`virtqemud`, `virtnetworkd`, `virtstoraged`,
+...). Without `virtstoraged` running the storage pool simply does not exist:
+`virsh pool-list` comes back empty and no `virsh` finds the disk image. The step
+enables the socket of every one of them, so they come up on the first
+connection.
 
-**O pool e a rede.** O pool `default` aponta para `/var/lib/libvirt/images` e a
-rede `default` é a NAT com `dnsmasq` fazendo o DHCP — sem o `dnsmasq` instalado
-a rede não sobe. Os dois ficam com autostart.
+**The pool and the network.** The `default` pool points at
+`/var/lib/libvirt/images` and the `default` network is NAT with `dnsmasq` doing
+the DHCP — without `dnsmasq` installed the network does not come up. Both get
+autostart.
 
-O firmware UEFI (`edk2-ovmf`), o TPM emulado (`swtpm`, que o Windows 11 exige)
-e o `dnf` para as variáveis de firmware também entram. O virt-manager fica
-apontando para `qemu:///system` e com **UEFI** como firmware padrão das VMs
-novas.
+The UEFI firmware (`edk2-ovmf`) and the emulated TPM (`swtpm`, which Windows 11
+requires) are installed too. virt-manager ends up pointing at `qemu:///system`
+with **UEFI** as the firmware of new machines.
 
-> **Sobre o `pc-q35`.** O QEMU 11 removeu os aliases genéricos `pc` e
-> `pc-q35`: quem pedir `-machine pc-q35` recebe `unsupported machine type`. Use
-> `q35` ou `pc-i440fx-11.1`. O libvirt escolhe a máquina canônica sozinho ao
-> criar a VM, então o assistente não é afetado.
+> **About `pc-q35`.** QEMU 11 removed the generic aliases `pc` and `pc-q35`:
+> asking for `-machine pc-q35` returns `unsupported machine type`. Use `q35` or
+> `pc-i440fx-11.1`. libvirt picks the canonical machine on its own when the VM
+> is created, so the wizard is not affected.
 
-#### A mídia e a permissão de leitura
+#### The media and the permission to read it
 
-Este é o problema que mais aparece: **a ISO do pendrive dá "Permission denied"**
-no assistente.
+This is the problem that shows up the most: **the ISO of the stick answers
+"Permission denied"** in the wizard.
 
-A causa é o dono do diretório. O `udisks2` monta os volumes em
-`/run/media/<usuário>` e tranca aquele diretório para o dono da sessão — modo
-`0750`, com uma ACL só para ele. O processo do QEMU roda como `libvirt-qemu`,
-que não atravessa essa porta. O mesmo acontece com o home, que é `0700`, então
-uma ISO em `~/Downloads` falha do mesmo jeito. E não adianta um `chmod`: o
-diretório é recriado a cada montagem.
+The cause is the owner of the directory. `udisks2` mounts the volumes under
+`/run/media/<user>` and locks that directory to the owner of the session — mode
+`0750`, with an ACL for that user only. The QEMU process runs as
+`libvirt-qemu`, which does not get through that door. The same happens with the
+home directory, which is `0700`, so an ISO in `~/Downloads` fails the same way.
+And a `chmod` does not help: the directory is recreated on every mount.
 
-O passo resolve com uma **ACL de travessia** (`--x`) para o usuário do QEMU:
+The step solves it with a **traverse ACL** (`--x`) for the QEMU user:
 
-- o processo do QEMU **abre** um arquivo cujo caminho ele conhece;
-- ele **não lista** os diretórios do usuário.
+- the QEMU process **opens** a file whose path it knows;
+- it does **not list** the directories of the user.
 
-A concessão é uma ACL **padrão** em `/run/media`, então o diretório que o
-`udisks2` cria para a sessão herda a concessão. Como `/run` é um tmpfs, o
-serviço `libvirt-media-access` roda a cada boot para reaplicar. Ele vive em
-`config/libvirt/` e é linkado para `/usr/local/lib/`.
+The grant is a **default** ACL on `/run/media`, so the directory `udisks2`
+creates for the session inherits it. Since `/run` is a tmpfs, the
+`libvirt-media-access` service runs on every boot to apply it again. It lives in
+`config/libvirt/` and is installed as a copy in `/usr/local/lib/`.
 
-Um detalhe que custa caro: o `mask` da ACL é um **teto** para as entradas
-nomeadas. Se ele cair para `--x`, o próprio dono do diretório perde a
-listagem — e o `setfacl` recalcula o mask sozinho quando o diretório ainda não
-tem um. O helper lê o mask anterior e o repõe, para o `chmod` do `udisks2` e a
-concessão do QEMU continuarem convivendo.
+Two details that cost dearly:
+
+- The `mask` of an ACL is a **ceiling** for the named entries. If it drops to
+  `--x`, the owner of the directory loses the listing — and `setfacl`
+  recalculates the mask on its own when the directory does not have one yet.
+  The helper reads the previous mask and puts it back, so the `chmod` of
+  `udisks2` and the grant of QEMU keep living together.
+- The unit and the helper are **copies, not links**. The system reads a unit at
+  boot, before the home directory is mounted, so a link into this repository
+  would leave the unit unreadable and skipped for the whole session, with no
+  error anywhere. The helper also creates `/run/media` when it is not there
+  yet, because the default ACL has to exist before the first mount point
+  inherits from it. Since they are copies, editing them in the repository only
+  reaches the system on the next run of the step.
 
 ### Ente Auth
 
-O autenticador de TOTP vem do AUR, em `ente-auth-bin`, um pacote mantido pelo
-próprio time do Ente que extrai o `.deb` oficial do upstream. Ele traz as
-dependências que o app precisa (libsecret para o keyring, a ação do polkit
-para os diálogos do sistema) e instala o launcher, que aparece no menu de
-aplicativos como "Ente Auth".
+The TOTP authenticator comes from the AUR, in `ente-auth-bin`, a package
+maintained by the Ente team itself that extracts the official upstream `.deb`.
+It brings the dependencies the app needs (libsecret for the keyring, the polkit
+action for the system dialogs) and installs the launcher, which shows up in the
+application menu as "Ente Auth".
 
-O passo também registra o handler do esquema `enteauth://`, que é o que
-permite importar um código direto de outro aplicativo.
+The step also registers the handler of the `enteauth://` scheme, which is what
+allows importing a code straight from another application.
 
-Como o AUR pode estar alguns patch releases atrás do upstream (o binário
-oficial sai em `github.com/ente-io/ente/releases`), se você quiser a versão
-mais nova dá para usar o AppImage oficial em
-`~/.local/share/ente/enteauth.AppImage` com o launcher correspondente em
-`~/.local/share/applications`.
+The bar widget that shows the codes is a plugin of its own and is installed by
+the `plugins` step.
+
+### Omarchy shell plugins
+
+The `plugins` step installs the shell plugins that live in their own git
+repositories. A plugin runs as code inside the shell process, so only
+repositories that are trusted are listed in the step.
+
+| Plugin | Repository | What it needs |
+| --- | --- | --- |
+| `artmins96.l2tp` | `github.com/artmin96/omarchy-l2tp-vpn` | `networkmanager-vpn-plugin-l2tp` and `strongswan-ikev1` (AUR) |
+| `io.github.scooutzz.ente-auth` | `github.com/scooutzz/omarchy-ente-auth` | `ente` and `ente-client` in `~/.local/bin` |
+
+An installed plugin is updated with `omarchy plugin update`, and a new one is
+added with `omarchy plugin add --enable --yes`; adding a plugin that is already
+there fails, so the two paths are told apart before anything is attempted. Both
+widgets ask for the right-hand section of the bar in their manifest, and the
+step makes sure they end up enabled.
+
+The L2TP widget drives NetworkManager, which needs a strongSwan built with
+IKEv1: the stock package is built without it and a connection fails with
+`IKE version 1 not supported`.
+
+The Ente Auth widget reads the vault with a client of its own and signs in with
+the official Ente CLI. Both are installed by the installer that comes with the
+plugin, which checks the digests published with each release and needs no root.
+Signing in needs a password and a second factor, so the step never does it: the
+panel offers it on the first run.
 
 ### Tailscale
 
-O passo liga o serviço e aplica as preferências (`--accept-routes` e o
-operador da conta). O login precisa de um navegador, então ele nunca é
-forçado: se a máquina ainda não estiver autenticada, o script avisa e mostra o
-comando para terminar:
+The step enables the service and applies the preferences (`--accept-routes` and
+the operator of the account). Logging in needs a browser, so it is never
+forced: when the machine is not authenticated yet, the script says so and prints
+the command that finishes it:
 
 ```bash
 sudo tailscale up
@@ -178,97 +246,91 @@ sudo tailscale up
 
 ### Shell (bash)
 
-O shell continua sendo o **bash padrão do Omarchy**, sem fork nenhum: o
-`~/.bashrc` de fábrica, com o prompt do starship, o zoxide, o mise e o fzf. O
-postinstall só acrescenta um bloco gerenciado no final dele.
+The shell stays the **default bash of Omarchy**, with no fork: the stock
+`~/.bashrc`, with the starship prompt, zoxide, mise and fzf. The postinstall only
+appends a managed block at the end of it.
 
-O que entra é o **ble.sh**, um line editor escrito em bash. Ele existe por um
-motivo técnico: o **readline não consegue colorir a linha que está sendo
-digitada** — os marcadores invisíveis do readline (`\001`/`\002`) saem
-literais no buffer. Syntax highlighting em bash, portanto, exige trocar o line
-editor.
+What goes in is **ble.sh**, a line editor written in bash. It exists for a
+technical reason: **readline cannot color the line being typed** — the invisible
+markers of readline (`\001`/`\002`) come out literally in the buffer. Syntax
+highlighting in bash therefore requires a different line editor.
 
-Em cima do ble.sh rodam as duas portas dos plugins do zsh, que estão no
-repositório:
+On top of ble.sh run the two ports of the zsh plugins, which live in this
+repository:
 
-| Arquivo | O que é |
+| File | What it is |
 | --- | --- |
-| `config/bash/init.sh` | o que o ble.sh carrega: as duas portas, o fzf, o `C-f` do sessionizer e os diagnósticos do ble.sh desligados |
-| `config/bash/zsh-syntax-highlighting.bash` | o realce de sintaxe do `zsh-syntax-highlighting`, portado para o ble.sh |
-| `config/bash/zsh-autosuggestions.bash` | a sugestão do `zsh-autosuggestions`, com o mesmo cinza e as mesmas teclas |
-| `config/bash/README.md` | a documentação da porta |
+| `config/bash/init.sh` | what ble.sh loads: the two ports, fzf, the `C-f` of the sessionizer and the diagnostics of ble.sh turned off |
+| `config/bash/zsh-syntax-highlighting.bash` | the syntax highlighting of `zsh-syntax-highlighting`, ported to ble.sh |
+| `config/bash/zsh-autosuggestions.bash` | the suggestion of `zsh-autosuggestions`, with the same grey and the same keys |
+| `config/bash/README.md` | the documentation of the port |
 
-O **`C-f`** abre o **sessionizer**, a mesma tecla que o abre dentro do tmux e
-no Neovim: fora do tmux quem roda é o shell (e o sessionizer cria a sessão e
-se liga a ela), e dentro do tmux quem abre é o próprio tmux, num popup. Como
-no zsh, a tecla é do sessionizer: a sugestão do histórico continua sendo
-aceita com a seta para a direita, com o fim da linha, ou palavra por palavra
-com o `M-f`.
+**`C-f`** opens the **sessionizer**, the same key that opens it inside tmux and
+in Neovim: outside tmux the shell runs it (and the sessionizer creates the
+session and attaches to it), inside tmux tmux opens it in a popup. As in zsh,
+the key belongs to the sessionizer: the history suggestion is still accepted
+with the right arrow, with the end of the line, or word by word with `M-f`.
 
-O passo `shell` baixa o ble.sh (com a versão e o sha256 fixados), baixa o
-contrib dele — que é de onde vem a integração com o fzf — e liga todos os
-arquivos de `config/bash/` em `~/.config/blesh/`. Rodar o postinstall deixa o
-shell exatamente como ele está agora.
+The `shell` step downloads ble.sh (with the version and the sha256 pinned),
+downloads its contrib — where the fzf integration comes from — and links every
+file of `config/bash/` into `~/.config/blesh/`. Running the postinstall leaves
+the shell exactly as it is now.
+
+The block it writes in `~/.bashrc` is named, so the block the `fzf` step writes
+in the same file does not erase it.
 
 ### tmux
 
-A config mora no repositório, em `config/tmux/tmux.conf`, e
-`~/.config/tmux/tmux.conf` é um link para lá. Para mudar as binds ou o tema,
-edita o arquivo do repositório e recarrega:
+The configuration lives in the repository, in `config/tmux/tmux.conf`, and
+`~/.config/tmux/tmux.conf` is a link to it. To change the binds or the theme,
+edit the file of the repository and reload:
 
 ```bash
-omarchy restart tmux      # ou prefix + q dentro do tmux
+omarchy restart tmux      # or prefix + q inside tmux
 ```
 
-O que já está no ar (prefixo `C-a`, foco com `C-h/j/k/l`, resize com
-`C-M-h/j/k/l`, `M-0` indo para a janela 10 e `window-status-current-style`
-sem sublinhado) veio da sua config editada — ela foi copiada para o repositório
-e o arquivo original ficou preservado como
-`~/.config/tmux/tmux.conf.bak.<data>`.
+**About the theme.** The colors of the status bar and of the borders follow the
+theme of the terminal because the config uses `terminal-overrides ",*:RGB"` —
+tmux reads the palette of the terminal, which Omarchy swaps with the theme. But
+`omarchy-theme-set-tmux` overwrites three options at runtime whenever the theme
+changes: `window-style`, `window-active-style` and `cursor-colour`. If you
+change them in the config, Omarchy wins on the next theme change (and only
+while a tmux server is running).
 
-**Sobre o tema.** As cores do status e das bordas seguem o tema do terminal
-porque a config usa `terminal-overrides ",*:RGB"` — o tmux lê a paleta do
-terminal, que o Omarchy troca junto com o tema. Só que o
-`omarchy-theme-set-tmux` sobrescreve em tempo de execução três opções
-sempre que o tema muda: `window-style`, `window-active-style` e
-`cursor-colour`. Se você mexer nelas na config, o Omarchy ganha na próxima
-troca de tema (e só enquanto houver um servidor tmux rodando).
-
-**Cuidado com `omarchy refresh tmux`.** Ele copia o padrão do Omarchy por
-cima do arquivo, e como o destino é um link, a cópia atravessa o link e
-substitui o arquivo do repositório. O `.bak` do próprio Omarchy guarda a sua
-versão, mas o mais simples é restaurar pelo git:
+**Careful with `omarchy refresh tmux`.** It copies the Omarchy default over the
+file, and since the destination is a link, the copy goes through the link and
+replaces the file of the repository. The `.bak` of Omarchy itself keeps your
+version, but the simplest is to restore from git:
 
 ```bash
 git -C ~/new-postinstall checkout config/tmux/tmux.conf
 ```
 
-**Plugins.** O passo lê as declarações `@plugin` da config e instala o que
-estiver lá com o TPM, que é o gerenciador do próprio tmux:
+**Plugins.** The step reads the `@plugin` declarations of the config and
+installs what is there with TPM, the plugin manager of tmux itself:
 
 ```tmux
 set -g @plugin 'tmux-plugins/tpm'
 set -g @plugin 'christoomey/vim-tmux-navigator'
 ```
 
-O TPM fica em `~/.tmux/plugins/tpm` e os plugins em
-`~/.config/tmux/plugins/`. Dentro do tmux, `prefix + I` instala o que está
-declarado, `prefix + U` atualiza e `prefix + M-u` limpa o que não está mais.
-Depois de mexer nas declarações é só rodar `./install.sh --only tmux` de novo.
+TPM goes to `~/.tmux/plugins/tpm` and the plugins to `~/.config/tmux/plugins/`.
+Inside tmux, `prefix + I` installs what is declared, `prefix + U` updates and
+`prefix + M-u` cleans what is no longer declared. After changing the
+declarations, run `./install.sh --only tmux` again.
 
-O `vim-tmux-navigator` troca as binds `C-h/j/k/l` por versões que entregam a
-tecla para o Neovim quando o pane está rodando vim/nvim, e movem o pane
-quando não está. O lado do Neovim (o plugin `christoomey/vim-tmux-navigator`
-no lazy.nvim) já estava na sua config do nvim, então a navegação entre os dois
-funciona dos dois lados.
+The `vim-tmux-navigator` swaps the `C-h/j/k/l` binds for versions that hand the
+key to Neovim when the pane runs vim/nvim, and move the pane when it does not.
+The Neovim side (the `christoomey/vim-tmux-navigator` plugin in lazy.nvim) was
+already in your nvim config, so the navigation between the two works from both
+sides.
 
-**Sessionizer.** O `tmux-sessionizer` — aquele que o seu keymap `<C-f>` no
-Neovim chama — é um script, não uma config de tmux, então ele vai para o
-`PATH` em `~/.local/bin/tmux-sessionizer`. O repositório original dele foi
-tirado do GitHub e os forks que sobraram só têm a versão em Rust, então o
-script está vendorizado em `config/tmux-sessionizer/tmux-sessionizer` (é o
-mesmo que você usava). As opções dele ficam em
-`config/tmux-sessionizer/tmux-sessionizer.conf`, que é linkado para
+**Sessionizer.** The `tmux-sessionizer` — the one your `<C-f>` keymap in Neovim
+calls — is a script, not a tmux configuration, so it goes to the `PATH` in
+`~/.local/bin/tmux-sessionizer`. Its original repository was taken off GitHub
+and the forks that are left only have the Rust version, so the script is
+vendored in `config/tmux-sessionizer/tmux-sessionizer`. Its options live in
+`config/tmux-sessionizer/tmux-sessionizer.conf`, which is linked to
 `~/.config/tmux-sessionizer/tmux-sessionizer.conf`:
 
 ```bash
@@ -276,42 +338,43 @@ TS_SEARCH_PATHS=(~/ ~/.config)
 TS_SESSION_COMMANDS=(nvim .)
 ```
 
-Dentro do tmux, `C-f` abre ele num popup flutuante:
+Inside tmux, `C-f` opens it in a floating popup:
 
 ```tmux
 bind -N "Open the tmux sessionizer" -n C-f run-shell "$HOME/.local/bin/tmux-sessionizer-popup"
 ```
 
-A bind fica na tabela raiz (`-n`), então o tmux intercepta a tecla **antes**
-de ela chegar no Neovim — o popup abre por cima do editor, e é por isso que
-o keymap `<C-f>` do nvim deixa de ser acionado dentro do tmux.
+The bind is in the root table (`-n`), so tmux intercepts the key **before** it
+reaches Neovim — the popup opens over the editor, and that is why the `<C-f>`
+keymap of nvim no longer fires inside tmux.
 
-O popup em si é aberto por `config/tmux-sessionizer/tmux-sessionizer-popup`,
-que resolve as cores do tema no momento em que abre (com
-`omarchy-theme-color`) e passa para o fzf via `FZF_DEFAULT_OPTS`. Sem isso o
-fzf pinta a lista com o cinza escuro dele (`#1c1c1c`) e o destaque azul de
-baixo padrão (`#87afd7`), que destoam do terminal. Com o tema Tokyo Night, por
-exemplo, a lista passa a usar o fundo `#1a1b26`, o destaque `#7aa2f7` e a
-seleção `#292e42` do próprio tema — e a borda do popup usa o accent.
+The popup itself is opened by `config/tmux-sessionizer/tmux-sessionizer-popup`,
+which resolves the theme colors at the moment it opens (with
+`omarchy-theme-color`) and passes them to fzf through `FZF_DEFAULT_OPTS`.
+Without that, fzf paints the list with its own dark grey (`#1c1c1c`) and its
+default blue highlight (`#87afd7`), which do not match the terminal. With the
+Tokyo Night theme, for example, the list uses the background `#1a1b26`, the
+highlight `#7aa2f7` and the selection `#292e42` of the theme itself — and the
+border of the popup uses the accent.
 
 ### fzf
 
-O fzf tem o esquema de cores **fixo no código dele**: fundo cinza escuro
-(`#1c1c1c`) e destaque azul (`#87afd7`), que não têm nada a ver com o
-terminal. O passo `fzf` resolve as cores do tema e exporta o `FZF_DEFAULT_OPTS`
-para o sistema inteiro, então qualquer fzf — no shell, no tmux, dentro de
-outro programa — sai com a cara do tema.
+fzf has its color scheme **hardcoded in its own source**: dark grey background
+(`#1c1c1c`) and blue highlight (`#87afd7`), which have nothing to do with the
+terminal. The `fzf` step resolves the theme colors and exports
+`FZF_DEFAULT_OPTS` for the whole system, so any fzf — in the shell, in tmux,
+inside another program — comes out looking like the theme.
 
-As cores vêm das chaves semânticas do tema (`background`, `foreground`,
-`accent`, `selection`, `muted`, `bright_foreground`), com cadeia de fallback
-por **outra chave de paleta** — `accent` → `blue` → `cyan`, por exemplo. Uma
-cor que o tema não define nunca vira um hex fixo: ela sai de outra chave do
-mesmo tema. E o que não resolver de jeito nenhum fica de fora das opções, e o
-fzf mantém o default dele para aquele elemento.
+The colors come from the semantic keys of the theme (`background`, `foreground`,
+`accent`, `selection`, `muted`, `bright_foreground`), with a fallback chain
+through **another palette key** — `accent` → `blue` → `cyan`, for example. A
+color the theme does not define never becomes a fixed hex: it comes from another
+key of the same theme. And what cannot be resolved at all is left out of the
+options, so fzf keeps its own default for that element.
 
-Funciona em qualquer tema, claro ou escuro:
+It works with any theme, light or dark:
 
-| Tema | fundo | texto | destaque |
+| Theme | background | text | highlight |
 | --- | --- | --- | --- |
 | Tokyo Night | `#1a1b26` | `#a9b1d6` | `#7aa2f7` |
 | Catppuccin | `#1e1e2e` | `#cdd6f4` | `#89b4fa` |
@@ -319,114 +382,106 @@ Funciona em qualquer tema, claro ou escuro:
 | Catppuccin Latte | `#eff1f5` | `#4c4f69` | `#1e66f5` |
 | White | `#ffffff` | `#000000` | `#6e6e6e` |
 
-A variável é publicada em três lugares, todos do Omarchy:
+The variable is published in three places, all of them Omarchy's:
 
-| Arquivo | Quem lê |
+| File | Who reads it |
 | --- | --- |
-| `~/.config/uwsm/env.d/90-omarchy-postinstall` | a sessão do uwsm (terminais e apps) |
-| `~/.config/environment.d/omarchy-postinstall.conf` | o ambiente do systemd --user |
-| `~/.bashrc` (bloco gerenciado) | os shells interativos |
+| `~/.config/uwsm/env.d/90-omarchy-postinstall` | the uwsm session (terminals and apps) |
+| `~/.config/environment.d/omarchy-postinstall.conf` | the systemd --user environment |
+| `~/.bashrc` (managed block) | the interactive shells |
 
-O bloco no `~/.bashrc` é delimitado por marcadores, então roda quantas vezes
-quiser sem duplicar nada, e sai de lá só apagando o bloco. Depois de rodar o
-passo, os programas novos já saem com a variável; para o shell que estiver
-aberto, um `exec bash` ou um terminal novo bastam.
+The block in `~/.bashrc` is delimited by markers that carry the name of the
+step, so it can run as many times as you like without duplicating anything, and
+it leaves the file alone except for its own block. After running the step, new
+programs already come out with the variable; for the shell that is open, an
+`exec bash` or a new terminal is enough.
 
 ### Hyprland
 
-O Omarchy carrega o config do usuário de `~/.config/hypr`, um arquivo por
-assunto, **depois** dos defaults:
+Omarchy loads the user config from `~/.config/hypr`, one file per topic,
+**after** its defaults:
 
 ```lua
-require("default.hypr.omarchy")   -- os defaults do Omarchy
-require("hypr.bindings")           -- os seus overrides, por último
+require("default.hypr.omarchy")   -- the Omarchy defaults
+require("hypr.bindings")           -- your overrides, last
 require("hypr.input")
 ```
 
-Por isso a divisão em vários arquivos não é preferência: ela é o que o
-framework usa. Um arquivo único exigiria mexer no `hyprland.lua` — que o
-`omarchy refresh hyprland` também sobrescreve — e você perderia a estrutura a
-cada refresh.
+So the split into several files is not a preference: it is what the framework
+uses. A single file would mean editing `hyprland.lua` — which
+`omarchy refresh hyprland` also overwrites — and you would lose the structure on
+every refresh.
 
-O passo `hyprland` gerencia só o que você customizou. Hoje são dois
-arquivos, `bindings.lua` e `input.lua`, que ficam em `config/hypr/` no
-repositório e são linkados para `~/.config/hypr/`. Os outros três
-(`monitors.lua`, `looknfeel.lua`, `autostart.lua`) continuam sendo o padrão do
-Omarchy, semeados, e se atualizam com `omarchy refresh hyprland`.
+The `hyprland` step manages only what you customized. Today that is three files,
+`bindings.lua`, `input.lua` and `looknfeel.lua`, which live in `config/hypr/` in
+the repository and are linked into `~/.config/hypr/`. The other two
+(`monitors.lua`, `autostart.lua`) stay the Omarchy default, seeded, and update
+with `omarchy refresh hyprland`.
 
-| Situação | O que o passo faz |
+| Situation | What the step does |
 | --- | --- |
-| O repositório tem o arquivo | linka `~/.config/hypr/<arquivo>` para ele |
-| O arquivo local diverge do padrão do Omarchy | **adota**: copia para o repositório e linka |
-| O arquivo local é o padrão do Omarchy | não mexe |
+| The repository has the file | links `~/.config/hypr/<file>` to it |
+| The local file differs from the Omarchy default | **adopts** it: copies it into the repository and links it |
+| The local file is the Omarchy default | leaves it alone |
 
-Ou seja: se você editar um arquivo que ainda não é gerenciado, o próximo
-`./install.sh` adota a sua versão para o repositório. Nada se perde.
+So if you edit a file that is not managed yet, the next `./install.sh` adopts
+your version into the repository. Nothing is lost.
 
-Editar `~/.config/hypr/bindings.lua` **edita o arquivo do repositório** — é o
-mesmo inode. Não existe cópia divergindo: o que você digita é o que fica no
-git.
+Editing `~/.config/hypr/bindings.lua` **edits the file of the repository** — it
+is the same inode. There is no copy drifting apart: what you type is what ends up
+in git.
 
-Antes de aplicar, o passo roda `luac -p` no arquivo: se a sintaxe Lua
-estiver quebrada, ele **não instala** e reporta o erro, em vez de deixar
-você com um Hyprland quebrado. Depois ele recarrega com
-`omarchy restart hyprctl` e confere com `hyprctl configerrors`.
+Before applying, the step runs `luac -p` on the file: if the Lua syntax is
+broken, it **does not install** it and reports the error, instead of leaving you
+with a broken Hyprland. Then it reloads with `omarchy restart hyprctl` and checks
+with `hyprctl configerrors`.
 
-**Cuidado com `omarchy refresh hyprland`.** Ele sobrescreve os 7 arquivos de
-`~/.config/hypr` com `cp -f`, e como o destino é um link, a cópia atravessa o
-link e substitui o arquivo do repositório. O `.bak` do próprio Omarchy guarda
-a sua versão, mas o mais simples é restaurar pelo git:
+**Careful with `omarchy refresh hyprland`.** It overwrites the 7 files of
+`~/.config/hypr` with `cp -f`, and since the destination is a link, the copy goes
+through the link and replaces the file of the repository. The `.bak` of Omarchy
+itself keeps your version, but the simplest is to restore from git:
 
 ```bash
 git -C ~/new-postinstall checkout config/hypr/
 ```
 
-**O Ente Auth abre como modal.** A regra está em `config/hypr/looknfeel.lua`,
-no mesmo formato que o Omarchy usa para o Bitwarden e o 1Password — a tag
-`+floating-window` é o que faz a janela flutuar, centralizar e tomar o tamanho
-de 875x600:
-
-```lua
-o.window("^(io|com)\\.ente\\.auth$", { no_screen_share = true, tag = "+floating-window" })
-```
-
-A class `io.ente.auth` vem do id do app Flutter (dá pra conferir no binário
-com `strings /usr/share/enteauth/enteauth | grep ente`). O `com` do padrão é
-uma folga para o caso de o app mudar de id.
-
 ### MongoDB Compass
 
-O pacote do AUR (`mongodb-compass-bin`) traz um launcher que não funciona em
-todo hardware. O passo gera um launcher próprio em
-`~/.local/share/applications/mongodb-compass.desktop`, a partir do arquivo do
-sistema, mantendo tudo e trocando apenas a linha `Exec`. Em GPU virtual QXL
-(acesso remoto) ele força o renderizador por software do X11.
+The AUR package (`mongodb-compass-bin`) ships a launcher that does not work on
+every hardware. The step generates its own launcher in
+`~/.local/share/applications/mongodb-compass.desktop`, from the system file,
+keeping everything and swapping only the `Exec` line. On a QXL virtual GPU
+(remote access) it forces the X11 software renderer.
 
-## Estrutura
+## Structure
 
 ```
 new-postinstall/
-├── install.sh          # ponto de entrada: argumentos, ordem e resumo
+├── install.sh          # entry point: arguments, order and summary
 ├── config/
 │   ├── bash/
-│   │   └── init.sh       # as opções do ble.sh e as binds
+│   │   ├── init.sh                     # the ble.sh options and the binds
+│   │   ├── zsh-autosuggestions.bash    # the suggestion, ported from zsh
+│   │   ├── zsh-syntax-highlighting.bash# the highlighting, ported from zsh
+│   │   └── README.md
 │   ├── fzf/
-│   │   └── fzf-theme.sh   # cores do fzf a partir do tema
+│   │   └── fzf-theme.sh                # fzf colors from the theme
 │   ├── hypr/
-│   │   ├── bindings.lua   # suas customizações do Hyprland
-│   │   └── input.lua
+│   │   ├── bindings.lua                # your Hyprland customizations
+│   │   ├── input.lua
+│   │   └── looknfeel.lua
 │   ├── libvirt/
-│   │   ├── libvirt-media-access         # abre a mídia para o processo do QEMU
-│   │   └── libvirt-media-access.service # a unidade que roda isso no boot
+│   │   ├── libvirt-media-access        # opens the media to the QEMU process
+│   │   └── libvirt-media-access.service# the unit that runs it on boot
 │   ├── tmux/
-│   │   └── tmux.conf   # config do tmux (versionada)
+│   │   └── tmux.conf                   # the tmux config (versioned)
 │   └── tmux-sessionizer/
-│       ├── tmux-sessionizer       # script do sessionizer
-│       ├── tmux-sessionizer-popup # popup com as cores do tema
-│       └── tmux-sessionizer.conf  # opções do sessionizer
+│       ├── tmux-sessionizer            # the sessionizer script
+│       ├── tmux-sessionizer-popup      # the popup, with the theme colors
+│       └── tmux-sessionizer.conf       # the sessionizer options
 ├── lib/
-│   ├── common.sh       # helpers (log, backup, symlink, git, pacotes)
-│   └── steps.sh        # registro dos passos e o runner
+│   ├── common.sh       # helpers (log, backup, symlink, git, packages)
+│   └── steps.sh        # the step registry and the runner
 ├── steps/
 │   ├── 05-remove-preinstalls.sh
 │   ├── 10-neovim.sh
@@ -436,31 +491,48 @@ new-postinstall/
 │   ├── 30-bitwarden.sh
 │   ├── 35-virt-manager.sh
 │   ├── 40-ente-auth.sh
+│   ├── 45-omarchy-plugins.sh
 │   ├── 50-tailscale.sh
 │   ├── 60-mongodb-compass.sh
 │   ├── 70-tmux.sh
 │   ├── 80-fzf-theme.sh
 │   └── 90-hyprland.sh
 └── tests/
-    └── shell-check.sh  # o shell abre, sem erro e sem cor de fundo
+    └── shell-check.sh  # the shell opens, with no error and no background color
 ```
 
-Os números no nome dos scripts definem a ordem de execução. Para adicionar um
-passo novo: crie o script em `steps/`, registre-o em `lib/steps.sh` (`STEP_ORDER`,
-`STEP_SCRIPT` e `STEP_TITLE`) e pronto.
+The number in the name of a script defines the order it runs in. To add a step:
+create the script in `steps/`, register it in `lib/steps.sh` (`STEP_ORDER`,
+`STEP_SCRIPT` and `STEP_TITLE`) and that is it.
 
-## Decisões de projeto
+## What this postinstall does not do
 
-- **Tudo pelo CLI do Omarchy.** `omarchy pkg add`, `omarchy install browser`,
-  `omarchy default browser`, `omarchy plugin enable`. Os scripts do Omarchy
-  fazem o mesmo e ainda cuidam de política do navegador, integração com o
-  tema e do `sudo` por dentro.
-- **Idempotência.** Rodar duas vezes não muda nada: pacotes já instalados são
-  pulados, links corretos são mantidos e checkouts existentes são
-  atualizados com `git pull --ff-only` (e nunca por cima de alterações
-  locais).
-- **Nada é destruído.** Arquivos que iam ser trocados são renomeados para
-  `nome.bak.AAAAmmdd-HHMMSS` antes. O `rm -rf` do `~/.config/nvim` da versão
-  antiga sumiu: o que existe é movido, nunca apagado.
-- **Falha isolada.** Um passo que falha não derruba os outros; o resumo final
-  diz exatamente qual falhou.
+Some things belong to Omarchy itself, and duplicating them here would only
+mean two places to keep in sync:
+
+| What | The command that does it |
+| --- | --- |
+| Git identity and the GitHub sign-in | `omarchy setup git --name <name> --email <email>` |
+| The OpenSSH server, the firewall and the authorized keys | `omarchy setup security sshd --gh-keys <github-user>` |
+| The bar layout, the dock and the widget placement | `omarchy bar ...` |
+| The default agent and the dictation engine | `omarchy default agent ...`, `omarchy install dictation ...` |
+
+## Design decisions
+
+- **Everything through the Omarchy CLI.** `omarchy pkg add`,
+  `omarchy install browser`, `omarchy default ...`, `omarchy plugin add`. The
+  scripts of Omarchy do the same and also take care of the browser policy, the
+  theme integration and `sudo` on the inside.
+- **Idempotency.** Running twice changes nothing: packages that are already
+  installed are skipped, correct links are kept and existing checkouts are
+  updated with `git pull --ff-only` (and never over local changes).
+- **Nothing is destroyed.** Files that were about to be replaced are renamed to
+  `name.bak.YYYYmmdd-HHMMSS` first. The `rm -rf` of `~/.config/nvim` of the old
+  version is gone: what exists is moved, never deleted.
+- **A system file is a copy, not a link.** Anything the system reads on its own
+  — a systemd unit, a helper it calls — is installed as a real file, so it does
+  not depend on this repository or on the home directory being mounted.
+- **Named blocks.** Two steps that write to the same file each own a block with
+  their own name, so one can never erase the other.
+- **Isolated failure.** A step that fails does not bring the others down; the
+  final summary says exactly which one failed.

@@ -83,7 +83,7 @@ errors_in() {
     grep -aE 'No such file or directory|command not found|: line [0-9]+:|^ble-(face|bind|opt|hook|util|widget):' || true
 }
 
-printf '== 1. o shell abre sem erro ==\n'
+printf '== 1. the shell opens without an error ==\n'
 
 output="$(shell_output 'exit')"
 
@@ -91,30 +91,30 @@ errors="$(errors_in "$output")"
 
 if [[ -n "$errors" ]]; then
   printf '%s\n' "$errors"
-  fail "o shell reportou erros"
+  fail "the shell reported errors"
 else
-  ok "nenhum erro no shell"
+  ok "no error in the shell"
 fi
 
-printf '\n== 2. nada de erro enquanto a linha e digitada ==\n'
+printf '\n== 2. no error while the line is typed ==\n'
 
-for label in 'a linha' 'o menu de completacao' 'a sugestao'; do
+for label in 'the line' 'the completion menu' 'the suggestion'; do
   case "$label" in
-    'a linha') output="$(shell_output 'echo "texto" $HOME *.txt')" ;;
-    'o menu de completacao') output="$(shell_output 'ls /usr/lo'$'\t')" ;;
-    'a sugestao') output="$(shell_output 'ec')" ;;
+    'the line') output="$(shell_output 'echo "texto" $HOME *.txt')" ;;
+    'the completion menu') output="$(shell_output 'ls /usr/lo'$'\t')" ;;
+    'the suggestion') output="$(shell_output 'ec')" ;;
   esac
 
   errors="$(errors_in "$output")"
   if [[ -n "$errors" ]]; then
     printf '%s\n' "$errors"
-    fail "$label reportou erros"
+    fail "$label reported errors"
   else
-    ok "$label sem erro"
+    ok "$label without an error"
   fi
 done
 
-printf '\n== 3. o ble.sh e as portas do zsh estao carregados ==\n'
+printf '\n== 3. ble.sh and the ports of zsh are loaded ==\n'
 
 probe="$(mktemp)"
 
@@ -122,27 +122,27 @@ printf '%s\n' 'echo BLED_VERSION=${BLE_VERSION:-}' >"$probe"
 version="$(probe_value "$(run_probe "$probe")" 'BLED_VERSION')"
 
 if [[ -n "$version" ]]; then
-  ok "o ble.sh carregou (versao $version)"
+  ok "ble.sh loaded (version $version)"
 else
-  fail "o ble.sh nao carregou"
+  fail "ble.sh did not load"
 fi
 
 printf '%s\n' 'echo BLED_ZSHHL=$(type -t zshhl_init) BLED_ZSHAS=$(type -t zshas_init)' >"$probe"
 plugins="$(run_probe "$probe")"
 
 if [[ $(probe_value "$plugins" 'BLED_ZSHHL') == "function" ]]; then
-  ok "o realce de sintaxe do zsh esta carregado"
+  ok "the syntax highlighting of zsh is loaded"
 else
-  fail "o realce de sintaxe do zsh nao esta carregado"
+  fail "the syntax highlighting of zsh is not loaded"
 fi
 
 if [[ $(probe_value "$plugins" 'BLED_ZSHAS') == "function" ]]; then
-  ok "a sugestao do zsh esta carregada"
+  ok "the suggestion of zsh is loaded"
 else
-  fail "a sugestao do zsh nao esta carregada"
+  fail "the suggestion of zsh is not loaded"
 fi
 
-printf '\n== 4. a sugestao e pintada como a do zsh-autosuggestions ==\n'
+printf '\n== 4. the suggestion is painted like the one of zsh-autosuggestions ==\n'
 
 printf '%s\n' \
   'echo "BLED_FACE=$(ble/color/list-faces | grep -c "auto_complete=fg=gray") BLED_FZF=$(ble-bind -m emacs --print | grep -c fzf-history-widget)"' \
@@ -150,15 +150,15 @@ printf '%s\n' \
 faces="$(run_probe "$probe")"
 
 if [[ $(probe_value "$faces" 'BLED_FACE') == "1" ]]; then
-  ok "a sugestao usa o cinza do plugin, sem fundo"
+  ok "the suggestion uses the grey of the plugin, with no background"
 else
-  fail "a sugestao nao esta pintada como a do plugin"
+  fail "the suggestion is not painted like the one of the plugin"
 fi
 
 if [[ $(probe_value "$faces" 'BLED_FZF') == "1" ]]; then
-  ok "os atalhos do fzf (Ctrl-R, Ctrl-T e Alt-C) estao ligados"
+  ok "the shortcuts of fzf (Ctrl-R, Ctrl-T and Alt-C) are bound"
 else
-  fail "os atalhos do fzf nao estao ligados"
+  fail "the shortcuts of fzf are not bound"
 fi
 
 printf '%s\n' \
@@ -167,27 +167,27 @@ printf '%s\n' \
 sessionizer="$(run_probe "$probe")"
 
 if [[ $(probe_value "$sessionizer" 'BLED_SESSIONIZER') == "1" ]]; then
-  ok "o Ctrl-F abre o sessionizer"
+  ok "Ctrl-F opens the sessionizer"
 else
-  fail "o Ctrl-F nao abre o sessionizer"
+  fail "Ctrl-F does not open the sessionizer"
 fi
 
 rm -f -- "$probe"
 
-printf '\n== 5. os arquivos de configuracao estao no lugar ==\n'
+printf '\n== 5. the configuration files are in place ==\n'
 
 for file in init.sh zsh-syntax-highlighting.bash zsh-autosuggestions.bash README.md; do
   if [[ -r "$HOME/.config/blesh/$file" ]]; then
     ok "~/.config/blesh/$file"
   else
-    fail "~/.config/blesh/$file nao esta no lugar"
+    fail "~/.config/blesh/$file is not in place"
   fi
 done
 
 printf '\n'
 if [[ $failures -gt 0 ]]; then
-  printf '%d verificacao(oes) falharam\n' "$failures"
+  printf '%d check(s) failed\n' "$failures"
   exit 1
 fi
 
-printf 'tudo certo\n'
+printf 'all good\n'
