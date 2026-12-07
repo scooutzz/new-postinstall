@@ -57,6 +57,7 @@ o.bind(mainMod .. " + SHIFT + Q", "Calculator", "omacalc")
 o.bind(mainMod .. " + SHIFT + W", "Omawrite", { launch = "omawrite" })
 o.bind(mainMod .. " + SHIFT + ALT + M", "Music TUI", { tui = "cliamp", focus = true })
 o.bind(mainMod .. " + SHIFT + ALT + G", "WhatsApp", { webapp = "https://web.whatsapp.com/", focus = true })
+o.bind(mainMod .. " + SHIFT + PRINT", "Read QR code", "omarchy-capture-qr")
 
 -- flea --default: begin. Written by `flea --default`; `flea --default off` removes the block whole.
 hl.unbind("SUPER + SHIFT + F")
