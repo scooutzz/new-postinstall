@@ -288,7 +288,11 @@ choose_default_browser() {
     preselected="$FALLBACK_BROWSER"
   fi
 
-  if [[ -t 0 && -t 1 ]] && has_cmd gum && [[ ${OMARCHY_POSTINSTALL_ASSUME_YES:-} != "1" ]]; then
+  # gum draws the menu on the controlling terminal, and the answer comes back
+  # through a pipe because it is captured, so the output of this function is
+  # never a terminal. The terminal is looked for on the input and on the error
+  # stream, which are the ones inherited from the shell that ran the step.
+  if { [[ -t 0 ]] || [[ -t 2 ]]; } && has_cmd gum && [[ ${OMARCHY_POSTINSTALL_ASSUME_YES:-} != "1" ]]; then
     chosen="$(printf '%s\n' "${options[@]}" |
       gum choose --header "Which browser should be the default?" \
         --selected "$(browser_label "$preselected")" || true)"
