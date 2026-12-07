@@ -6,15 +6,16 @@
 # same native messaging hosts, the same managed policies and the same theme
 # color.
 #
-# The default browser is chosen in the terminal: the step asks which one it
-# should be, with the browser that is already the default selected, so pressing
-# Enter keeps it. A run that cannot ask leaves the default alone, and
+# The default browser is the first thing the step asks for, in the terminal, with
+# the browser that is already the default selected, so pressing Enter keeps it.
+# A run that cannot ask leaves the default alone, and
 # OMARCHY_POSTINSTALL_BROWSER answers the question without asking:
 #
 #   OMARCHY_POSTINSTALL_BROWSER=helium ./install.sh --only browser
 #
-# Removing a browser from BROWSERS only stops this step from installing it; it
-# never removes a browser that is already there.
+# The browsers are installed after the answer, and the one that was chosen
+# becomes the default. Removing a browser from BROWSERS only stops this step
+# from installing it; it never removes a browser that is already there.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -264,7 +265,7 @@ current_default_browser() {
 # so pressing Enter changes nothing. A run that cannot ask leaves the default
 # alone when it is one of the installed browsers.
 choose_default_browser() {
-  local current chosen id
+  local current preselected chosen id
   local -a options=()
 
   if [[ -n ${OMARCHY_POSTINSTALL_BROWSER:-} ]]; then
@@ -278,10 +279,19 @@ choose_default_browser() {
     options+=("$(browser_label "$id")")
   done
 
+  # The browser that is already the default starts selected, so pressing Enter
+  # changes nothing. A default that is not one of the installed browsers cannot
+  # be selected, so the fallback takes its place.
+  if contains_step "$current" "${BROWSERS[@]}"; then
+    preselected="$current"
+  else
+    preselected="$FALLBACK_BROWSER"
+  fi
+
   if [[ -t 0 && -t 1 ]] && has_cmd gum && [[ ${OMARCHY_POSTINSTALL_ASSUME_YES:-} != "1" ]]; then
     chosen="$(printf '%s\n' "${options[@]}" |
       gum choose --header "Which browser should be the default?" \
-        --selected "$(browser_label "${current:-$FALLBACK_BROWSER}")" || true)"
+        --selected "$(browser_label "$preselected")" || true)"
 
     if [[ -n "$chosen" ]]; then
       printf '%s\n' "$(browser_id "$chosen")"
@@ -341,6 +351,14 @@ make_default() {
 
 # ---- Run ------------------------------------------------------------------
 
+# The question comes first. Asking it before anything is installed means the
+# choice is made before the first sudo prompt, and the answer is what the step
+# ends with whatever happens in between.
+chosen="$(choose_default_browser)"
+
+contains_step "$chosen" "${BROWSERS[@]}" ||
+  die "The default browser '$chosen' is not one of the installed ones: ${BROWSERS[*]}"
+
 for browser in "${BROWSERS[@]}"; do
   case "$browser" in
     brave-origin) install_brave_origin ;;
@@ -348,11 +366,6 @@ for browser in "${BROWSERS[@]}"; do
     *) die "Unknown browser in BROWSERS: $browser" ;;
   esac
 done
-
-chosen="$(choose_default_browser)"
-
-contains_step "$chosen" "${BROWSERS[@]}" ||
-  die "The default browser '$chosen' is not one of the installed ones: ${BROWSERS[*]}"
 
 make_default "$chosen"
 

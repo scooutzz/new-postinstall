@@ -112,8 +112,8 @@ to the new place instead of being cloned again, so nothing is lost.
 
 ### Browsers
 
-The `browser` step installs every browser in its `BROWSERS` list, and then asks
-which one should be the default:
+The `browser` step starts by asking which browser should be the default, and
+only then installs every browser in its `BROWSERS` list:
 
 ```
 Which browser should be the default?
