@@ -93,6 +93,11 @@ main() {
     return 0
   fi
 
+  # udisks2 creates the directory of the session under /run/media on the first
+  # mount, so it may not be there yet. Creating it now is what lets the default
+  # ACL exist before the first mount point inherits from it.
+  mkdir -p -- "$MEDIA_ROOT"
+
   # The default ACL is what the directory of the session inherits.
   if ! setfacl -m "d:u:$user:--x" -m "d:m::$(acl_default_mask "$MEDIA_ROOT")" \
     "$MEDIA_ROOT" 2>/dev/null; then

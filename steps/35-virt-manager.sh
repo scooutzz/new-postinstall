@@ -36,7 +36,6 @@ readonly PACKAGES=(
   virt-manager
   qemu-desktop
   edk2-ovmf
-  dnf
   swtpm
   dnsmasq
   dmidecode
@@ -201,6 +200,10 @@ qemu_user() {
 # The QEMU process runs as a user of its own and cannot reach the media of
 # the session, so an ISO that sits in a stick is out of reach and the wizard
 # answers "Permission denied".
+#
+# Both files are installed as copies, never as links: the unit is read by the
+# system at boot, before the home directory is mounted, and a link into the
+# repository would leave the unit unreadable and skipped for the whole session.
 setup_media_access() {
   local helper="$REPO_DIR/config/libvirt/libvirt-media-access"
   local unit="$REPO_DIR/config/libvirt/libvirt-media-access.service"
@@ -208,11 +211,19 @@ setup_media_access() {
   [[ -f "$helper" ]] || die "The media access helper is missing: $helper"
   [[ -f "$unit" ]] || die "The media access unit is missing: $unit"
 
-  ensure_symlink "$helper" /usr/local/lib/libvirt-media-access true
-  ensure_symlink "$unit" /etc/systemd/system/libvirt-media-access.service true
+  install_managed_file "$helper" /usr/local/lib/libvirt-media-access 0755 true
+  install_managed_file "$unit" /etc/systemd/system/libvirt-media-access.service 0644 true
 
   sudo_run systemctl daemon-reload
-  if sudo_run systemctl enable --now libvirt-media-access.service; then
+
+  # 'reenable' recreates the links of the [Install] section against the unit as
+  # it is now. A link created while the unit was a symlink into the repository
+  # points at the repository, which is exactly what has to go.
+  #
+  # 'restart' rather than 'start': a oneshot that is already active answers a
+  # start with a no-op, and the ACLs would not be applied again.
+  if sudo_run systemctl reenable libvirt-media-access.service &&
+    sudo_run systemctl restart libvirt-media-access.service; then
     ok "The media access service is enabled"
   else
     warn "Could not enable the media access service"

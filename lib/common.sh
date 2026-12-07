@@ -226,12 +226,20 @@ update_git_checkout() {
 
 # Ask the user to confirm. OMARCHY_POSTINSTALL_ASSUME_YES skips the question,
 # for a run that cannot ask.
+#
+# A run with no terminal and no answer to fall back on fails instead of
+# pretending the answer was no: a step that removes things has to say it did
+# nothing, and the summary has to show it as a failure.
 confirm() {
   local question="$1"
   local answer=""
 
   if [[ ${OMARCHY_POSTINSTALL_ASSUME_YES:-} == "1" ]]; then
     return 0
+  fi
+
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    die "Cannot ask '$question' without a terminal; set OMARCHY_POSTINSTALL_ASSUME_YES=1 to answer yes."
   fi
 
   if has_cmd gum; then
@@ -297,6 +305,44 @@ remove_managed_block() {
   rm -f -- "$temporary"
 
   ok "Removed the '$name' block from $file"
+}
+
+# Install a file of this repository as a real copy instead of a link.
+#
+# A link into the home directory can only be read once the home directory is
+# mounted, which is not the case when the system reads a unit at boot: the unit
+# is then skipped for the whole session, silently. A copy under /etc or
+# /usr/local depends on nothing.
+#
+# The third argument is the mode and the fourth says that the destination needs
+# root. A destination that holds something else is backed up first, and a
+# destination that already holds this exact file is left alone.
+install_managed_file() {
+  local source="$1"
+  local destination="$2"
+  local mode="${3:-0644}"
+  local privileged="${4:-false}"
+
+  [[ -f "$source" ]] || die "Cannot install a missing file: $source"
+
+  if [[ -f "$destination" && ! -L "$destination" ]] && cmp -s -- "$source" "$destination"; then
+    ok "$destination is already up to date"
+    return 0
+  fi
+
+  if [[ "$privileged" == true ]]; then
+    sudo_run mkdir -p -- "$(dirname -- "$destination")"
+    backup_path "$destination" true
+    sudo_run install -m "$mode" -- "$source" "$destination" ||
+      die "Could not install $destination"
+  else
+    mkdir -p -- "$(dirname -- "$destination")"
+    backup_path "$destination"
+    install -m "$mode" -- "$source" "$destination" ||
+      die "Could not install $destination"
+  fi
+
+  ok "Installed $destination"
 }
 
 # The desktop entry id of an installed application by name.

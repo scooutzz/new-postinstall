@@ -3,6 +3,9 @@ Description=Give the QEMU process access to the removable media
 Documentation=man:acl(5) man:qemu.conf(5)
 After=systemd-tmpfiles-setup.service
 Wants=systemd-tmpfiles-setup.service
+# The helper walks the home directories to grant the traverse, so the home
+# directory has to be mounted before it runs.
+RequiresMountsFor=/home
 
 [Service]
 Type=oneshot
