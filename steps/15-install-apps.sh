@@ -38,6 +38,13 @@ for entry in "${WEB_APPS[@]}"; do
     warn "Could not install the $name web app"
 done
 
+# The launchers were written, but the desktop database still lists the ones
+# that were removed, so the launcher would show entries that no longer exist.
+if has_cmd update-desktop-database; then
+  update-desktop-database "${XDG_DATA_HOME:-$HOME/.local/share}/applications" ||
+    warn "Could not refresh the desktop database"
+fi
+
 log "Installing the Omarchy applications"
 pkg_add "${OMARCHY_APPS[@]}"
 
