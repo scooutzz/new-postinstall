@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Remove the applications Omarchy preinstalls.
+# Turn off the keybindings of the preinstalled applications, and remove the
+# applications that are not used.
 #
-# The web apps, the preinstalled packages and the keybindings that come with
-# them go away. The mise tools Omarchy declares and the agent CLI wrappers in
-# ~/.local/bin are left alone, so the machine keeps the tools in daily use.
+# The point of this step is the bindings. Omarchy binds a key to every
+# application and web app it preinstalls, and the marker this step writes is
+# what turns all of them off at once. The applications themselves stay, so a
+# binding that is still wanted is added by hand in config/hypr/bindings.lua.
 #
-# Only what Omarchy itself ships is removed: a web app that was installed by
-# hand, or that an earlier step of this postinstall created, stays where it is.
+# Only what is not on the keep list is removed, and only what Omarchy itself
+# ships: a web app that was installed by hand, or that another step of this
+# postinstall created, stays where it is.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,15 +37,34 @@ readonly PREINSTALLS_PACKAGES=(
   flowtunes
 )
 
+# The ones this machine keeps. Removing and installing a package again only to
+# have it back is churn: the application is missing in between and has to be
+# downloaded again. The bindings of these go off with the marker, so the ones
+# that are wanted are added in config/hypr/bindings.lua.
+readonly KEEP_PACKAGES=(
+  aether
+  cliamp
+  monologue
+  omacalc
+  omacut
+  omawrite
+)
+
+# The web apps this machine keeps.
+readonly KEEP_WEB_APPS=(
+  Discord
+  WhatsApp
+)
+
 readonly OMARCHY_APPLICATIONS="${OMARCHY_PATH:-/usr/share/omarchy}/applications"
 readonly USER_APPLICATIONS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+readonly SHELL_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/shell.json"
 
 require_omarchy
 
 # The web apps Omarchy preinstalls, which are the ones that have a launcher of
 # the same name in the Omarchy applications directory. Anything else in the
-# user directory was installed by hand and is left alone, so removing the
-# preinstalls never takes a web app of the user with it.
+# user directory was installed by hand and is left alone.
 preinstalled_web_apps() {
   local file name
 
@@ -57,10 +79,28 @@ preinstalled_web_apps() {
   done
 }
 
-mapfile -t apps < <(preinstalled_web_apps)
-installed_packages=()
+# True when the web app is pinned in the dock. Removing its launcher leaves the
+# pin pointing at something that is gone, which is worth saying out loud.
+dock_pinned() {
+  local name="$1"
 
+  [[ -r "$SHELL_CONFIG" ]] || return 1
+  has_cmd jq || return 1
+
+  jq -e --arg name "$name" 'any(.dock.pinned[]?; . == $name)' "$SHELL_CONFIG" >/dev/null 2>&1
+}
+
+mapfile -t preinstalled < <(preinstalled_web_apps)
+
+apps=()
+for app in ${preinstalled[@]+"${preinstalled[@]}"}; do
+  contains_step "$app" ${KEEP_WEB_APPS[@]+"${KEEP_WEB_APPS[@]}"} && continue
+  apps+=("$app")
+done
+
+installed_packages=()
 for package in "${PREINSTALLS_PACKAGES[@]}"; do
+  contains_step "$package" ${KEEP_PACKAGES[@]+"${KEEP_PACKAGES[@]}"} && continue
   pkg_present "$package" && installed_packages+=("$package")
 done
 
@@ -74,35 +114,36 @@ for package in ${installed_packages[@]+"${installed_packages[@]}"}; do
 done
 for app in ${apps[@]+"${apps[@]}"}; do
   printf '  %s\n' "$app"
+  if dock_pinned "$app"; then
+    warn "$app is pinned in the dock, and the pin will point at a launcher that is gone"
+  fi
 done
-printf '  %s\n' "the keybindings of the preinstalled apps"
+printf '  %s\n' "the keybindings of every preinstalled application and web app"
 
 confirm "Remove them?" || {
   warn "Nothing was removed"
   exit 0
 }
 
+# The marker turns the preinstalled keybindings off. Hyprland reads it when the
+# configuration is loaded. It goes first, because it needs no privileges and a
+# run that stops at the removal still leaves the bindings off.
+log "Turning the preinstalled keybindings off"
+mkdir -p -- "$(dirname -- "$PREINSTALLS_MARKER")"
+touch -- "$PREINSTALLS_MARKER"
+
 if [[ ${#apps[@]} -gt 0 ]]; then
-  log "Removing the preinstalled web apps"
+  log "Removing the web apps that are not kept"
   for app in "${apps[@]}"; do
     omarchy webapp remove "$app" || warn "Could not remove the $app web app"
   done
 fi
 
-log "Removing the preinstalled TUIs"
-omarchy tui remove all
-
-# The marker turns the preinstalled keybindings off. Hyprland reads it when
-# the configuration is loaded. It goes first, because it needs no privileges
-# and a run that stops at the package removal still leaves the bindings off.
-mkdir -p -- "$(dirname -- "$PREINSTALLS_MARKER")"
-touch -- "$PREINSTALLS_MARKER"
-
 if [[ ${#installed_packages[@]} -gt 0 ]]; then
-  log "Removing the preinstalled packages"
+  log "Removing the packages that are not kept"
   omarchy pkg drop "${installed_packages[@]}"
 fi
 
 omarchy restart hyprctl
 
-ok "The preinstalled applications are gone"
+ok "The preinstalled keybindings are off and the unused applications are gone"

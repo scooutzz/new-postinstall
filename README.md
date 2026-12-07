@@ -46,7 +46,7 @@ instead of quietly doing nothing.
 
 | Step | What it does |
 | --- | --- |
-| `remove-preinstalls` | Removes the applications Omarchy preinstalls |
+| `remove-preinstalls` | Turns off the preinstalled keybindings and removes the applications that are not used |
 | `neovim` | Installs Neovim and the config from `github.com/scooutzz/nvim` |
 | `install-apps` | Installs the applications that replace the preinstalls |
 | `browser` | Installs Brave Origin and makes it the default browser |
@@ -63,22 +63,34 @@ instead of quietly doing nothing.
 
 The number in the name of a script is its position in the run order.
 
-### Preinstalls and applications
+### Preinstalled bindings and the applications that are not used
 
-The `remove-preinstalls` step removes what Omarchy ships and the machine does
-not need: the web apps, the terminal applications, the packages and the
-keybindings that come with them.
+The point of the `remove-preinstalls` step is the keybindings. Omarchy binds a
+key to every application and web app it preinstalls, and the step writes the
+marker that turns all of them off at once. The applications themselves are not
+touched: only the ones that are not on the keep list go away.
 
-Only what Omarchy itself ships is removed. A web app is removed when it has a
-launcher of the same name in `$OMARCHY_PATH/applications`, which is where
-Omarchy keeps the templates of the ones it preinstalls. Anything else in
-`~/.local/share/applications` was installed by hand, or by another step of this
-postinstall, and stays where it is. The package list mirrors
-`omarchy remove preinstalls`.
+| Kept | Removed |
+| --- | --- |
+| `aether`, `cliamp`, `monologue`, `omacalc`, `omacut`, `omawrite`, Discord, WhatsApp | the other preinstalled packages and web apps |
 
-The `install-apps` step brings back what is actually wanted: the WhatsApp and
-Discord web apps, the Omarchy applications, Flea as the file manager and the
-ArtCraft launcher from the AUR.
+A web app is removed only when Omarchy ships a launcher of the same name in
+`$OMARCHY_PATH/applications`, which is where it keeps the templates of the ones
+it preinstalls. Anything else in `~/.local/share/applications` was installed by
+hand, or by another step of this postinstall, and stays where it is. The package
+list mirrors `omarchy remove preinstalls`. A web app that is pinned in the dock
+is reported before it is removed, because the pin would be left pointing at a
+launcher that is gone.
+
+Since the bindings go off with the marker, the ones that are still wanted are
+added by hand in `config/hypr/bindings.lua`: the calculator on
+`SUPER + SHIFT + Q` and on `XF86Calculator`, Omawrite, the music TUI, WhatsApp
+and tmux on `SUPER + ALT + RETURN`.
+
+The `install-apps` step makes sure the kept applications are there: the WhatsApp
+and Discord web apps, the Omarchy applications, Flea as the file manager and the
+ArtCraft launcher from the AUR. On a machine that already has them it changes
+nothing.
 
 **Flea writes into `config/hypr/bindings.lua`.** `flea --default` adds its own
 block to the Hyprland bindings, and that file is a link to the repository, so

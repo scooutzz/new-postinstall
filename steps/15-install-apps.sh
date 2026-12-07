@@ -22,6 +22,7 @@ readonly OMARCHY_APPS=(
   omacut
   aether
   cliamp
+  monologue
 )
 
 # The ArtCraft launcher, from the AUR.

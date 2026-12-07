@@ -53,10 +53,15 @@ o.rebind(mainMod .. " + SHIFT + SLASH", "Keybindings", "omarchy-menu-keybindings
 
 o.rebind(mainMod .. " + ALT + L", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
 
+-- The preinstalled bindings are off: the remove-preinstalls step writes the
+-- marker that turns every one of them off, so the ones that are still wanted
+-- are added here.
 o.bind(mainMod .. " + SHIFT + Q", "Calculator", "omacalc")
+o.bind("XF86Calculator", "Calculator", "omacalc")
 o.bind(mainMod .. " + SHIFT + W", "Omawrite", { launch = "omawrite" })
 o.bind(mainMod .. " + SHIFT + ALT + M", "Music TUI", { tui = "cliamp", focus = true })
 o.bind(mainMod .. " + SHIFT + ALT + G", "WhatsApp", { webapp = "https://web.whatsapp.com/", focus = true })
+o.bind(mainMod .. " + ALT + RETURN", "Tmux", { omarchy = "terminal-tmux" })
 o.bind(mainMod .. " + SHIFT + PRINT", "Read QR code", "omarchy-capture-qr")
 
 -- flea --default: begin. Written by `flea --default`; `flea --default off` removes the block whole.

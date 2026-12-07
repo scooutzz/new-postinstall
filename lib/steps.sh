@@ -44,7 +44,7 @@ declare -A STEP_SCRIPT=(
 )
 
 declare -A STEP_TITLE=(
-  [remove-preinstalls]="Remove the preinstalled applications"
+  [remove-preinstalls]="Preinstalled bindings and unused applications"
   [neovim]="Neovim configuration"
   [install-apps]="Applications"
   [browser]="Brave Origin browser"
