@@ -22,22 +22,30 @@ log "Installing Bitwarden"
 pkg_add "$BITWARDEN_PACKAGE"
 
 install_bitwarden_cli() {
-  if has_cmd "$BITWARDEN_CLI_COMMAND"; then
-    ok "The Bitwarden CLI ($BITWARDEN_CLI_COMMAND) is already installed"
-    return 0
-  fi
-
   if pkg_present bitwarden-cli; then
     warn "The 'bitwarden-cli' package is installed; it drags in nodejs-lts-jod, which conflicts with the nodejs package yt-dlp needs"
     return 0
   fi
 
-  log "Installing the Bitwarden CLI through mise"
-  omarchy mise install "$BITWARDEN_CLI_PACKAGE" "$BITWARDEN_CLI_COMMAND" ||
-    die "Could not install the Bitwarden CLI"
+  # The command has to answer, not only exist: a wrapper left behind by an
+  # older Omarchy release can be there while the tool it wraps is gone.
+  if has_cmd "$BITWARDEN_CLI_COMMAND" && "$BITWARDEN_CLI_COMMAND" --version >/dev/null 2>&1; then
+    ok "The Bitwarden CLI ($BITWARDEN_CLI_COMMAND) is already installed"
+    return 0
+  fi
 
-  # The mise wrapper installs the package on the first run, so the command is
-  # called once here to make sure it really works.
+  if ! has_cmd mise; then
+    warn "mise is not available; install the Bitwarden CLI by hand with 'mise use -g $BITWARDEN_CLI_PACKAGE'"
+    return 0
+  fi
+
+  # 'omarchy mise install' no longer installs anything: it only retires the
+  # wrapper an older release left in ~/.local/bin. Declaring the tool in the
+  # global mise config is what puts the command on the PATH, through the shims
+  # of mise, and it survives a reinstall of the machine.
+  log "Installing the Bitwarden CLI through mise"
+  mise use -g --quiet "$BITWARDEN_CLI_PACKAGE" || die "Could not install the Bitwarden CLI"
+
   if ! "$BITWARDEN_CLI_COMMAND" --version >/dev/null 2>&1; then
     warn "The Bitwarden CLI was installed but did not answer; run '$BITWARDEN_CLI_COMMAND --version' to check it"
     return 0
