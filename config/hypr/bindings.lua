@@ -60,15 +60,12 @@ o.bind(mainMod .. " + SHIFT + Q", "Calculator", "omacalc")
 o.bind("XF86Calculator", "Calculator", "omacalc")
 o.bind(mainMod .. " + SHIFT + W", "Omawrite", { launch = "omawrite" })
 o.bind(mainMod .. " + SHIFT + ALT + M", "Music TUI", { tui = "cliamp", focus = true })
-o.bind(mainMod .. " + SHIFT + ALT + G", "WhatsApp", { webapp = "https://web.whatsapp.com/", focus = true })
 o.bind(mainMod .. " + ALT + RETURN", "Tmux", { omarchy = "terminal-tmux" })
 o.bind(mainMod .. " + SHIFT + PRINT", "Read QR code", "omarchy-capture-qr")
 
 -- flea --default: begin. Written by `flea --default`; `flea --default off` removes the block whole.
-hl.unbind("SUPER + SHIFT + F")
-o.bind("SUPER + SHIFT + F", "File manager", { launch = "flea --gui" })
-hl.unbind("SUPER + ALT + SHIFT + F")
-o.bind("SUPER + ALT + SHIFT + F", "File manager (cwd)", { launch = 'flea --gui "$(omarchy-cmd-terminal-cwd)"' })
+o.rebind("SUPER + SHIFT + F", "File manager", { launch = "flea --gui" })
+o.rebind("SUPER + ALT + SHIFT + F", "File manager (cwd)", { launch = 'flea --gui "$(omarchy-cmd-terminal-cwd)"' })
 -- flea --default: end.
 
 -- flea --picker: begin. Written by `flea --picker`; `flea --picker off` removes the block whole.
