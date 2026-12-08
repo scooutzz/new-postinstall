@@ -241,6 +241,29 @@ with **UEFI** as the firmware of new machines.
 > `pc-i440fx-11.1`. libvirt picks the canonical machine on its own when the VM
 > is created, so the wizard is not affected.
 
+#### The firewall
+
+The machines reach the host over the bridge: they ask it for an address (DHCP),
+for the names they look up (the DNS of the network), and they send everything
+else through it to the internet. A firewall that drops what it does not know
+takes all three away, and a machine with no address looks exactly like a machine
+with no network — which is what happens with ufw, whose policies drop by default.
+
+So the step opens exactly three things on the bridge, and nothing else:
+
+```bash
+ufw allow in on virbr0 proto udp from any to any port 67   # the address
+ufw allow in on virbr0 proto udp from any to any port 53   # the names
+ufw route allow in on virbr0                               # the way out
+```
+
+The DHCP request arrives before the machine has an address, so that rule cannot
+be restricted to the network of the bridge. DNS over TCP is left out on purpose:
+with EDNS0 the answers fit in UDP. The step reads the bridge name from the
+network libvirt has, so a network that was defined with another bridge gets its
+own rules, and it does nothing when ufw is not installed or not active. ufw
+skips a rule it already holds, so the step can run again.
+
 #### The media and the permission to read it
 
 This is the problem that shows up the most: **the ISO of the stick answers
@@ -584,8 +607,9 @@ new-postinstall/
 │   ├── 80-fzf-theme.sh
 │   └── 90-hyprland.sh
 └── tests/
-    ├── browser-check.sh # the browser step, against stubbed commands
-    └── shell-check.sh  # the shell opens, with no error and no background color
+    ├── browser-check.sh        # the browser step, against stubbed commands
+    ├── shell-check.sh          # the shell opens, with no error and no background color
+    └── virt-firewall-check.sh  # the firewall openings of the virt-manager step
 ```
 
 The number in the name of a script defines the order it runs in. To add a step:
