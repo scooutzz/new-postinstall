@@ -1,0 +1,30 @@
+{
+  // Extend the Quickshell Omarchy menu with JSONC.
+  //
+  // IDs are object keys. The parent is inferred from the dotted id, so
+  // "trigger.toggle.software-cursors" appears under "trigger.toggle", which
+  // is the Toggle submenu of the default menu. Reuse an existing id to
+  // override/extend it.
+  //
+  // Fields:
+  //   icon        Nerd Font glyph shown in the icon column.
+  //   label       Visible row title.
+  //   action      Shell command to run. If omitted, the row is a submenu.
+  //   target      Existing submenu id to open. Use for links/aliases.
+  //   provider    Name of a shell-defined runtime row source (e.g. "fonts").
+  //   aliases     alternate `omarchy menu summon <name>` routes; also searchable.
+  //   description Optional subtitle and extra search text.
+  //   when        Shell condition; hide row when it fails.
+  //   checked     Shell condition; append ✓ when it succeeds.
+  //
+  // This file is linked into ~/.config/omarchy/extensions, so the rows added
+  // here belong to the repository and survive a reinstall of the package.
+
+  "trigger.toggle.software-cursors": {
+    "icon": "󰇀",
+    "label": "Software Cursors",
+    "description": "Draw the mouse pointer with the computer instead of the monitor",
+    "checked": "omarchy-toggle-no-hardware-cursors --status",
+    "action": "omarchy-toggle-no-hardware-cursors toggle"
+  }
+}

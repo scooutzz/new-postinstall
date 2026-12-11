@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Toggle the software cursor of Hyprland.
+#
+# The mouse pointer is drawn by the graphics card itself when it supports a
+# hardware cursor, and by the computer when it does not. Some cards draw the
+# pointer wrong, and the pointer is the one thing that has to be right, so it
+# can also be drawn in software, always.
+#
+# The setting lives in a file that Hyprland loads on every start, so it
+# survives a reload and a reboot, and it is applied to the running session
+# right away, without waiting for the next reload.
+#
+# The script stands on its own: it is linked into ~/.local/bin, where the
+# login shell of the menu finds it, and it has to keep working when the
+# repository it comes from is moved or removed.
+set -Eeuo pipefail
+
+readonly FLAG_NAME="no-hardware-cursors"
+
+# Where Hyprland looks for the permanent flags: the same place Omarchy puts
+# them, so the file is loaded on every start of the compositor.
+readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/toggles/hypr"
+readonly FLAG_FILE="$STATE_DIR/$FLAG_NAME.lua"
+
+# cursor:no_hardware_cursors is an integer: 0 keeps the hardware cursor, 1
+# asks for the software one, 2 leaves the choice to Hyprland. The toggle
+# turns the software cursor on, and hands the choice back when it is off.
+readonly VALUE_ON=1
+readonly VALUE_OFF=2
+
+# The file being written, cleaned up when the script ends.
+temporary=""
+
+warn() { printf 'warn %s\n' "$*" >&2; }
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: omarchy-toggle-no-hardware-cursors [on|off|toggle|--status]
+
+  on       draw the pointer with the computer instead of the monitor
+  off      let Hyprland decide
+  toggle   switch between the two
+  --status print "on" or "off", and succeed only when it is on
+EOF
+}
+
+# The flag is there when the setting is on.
+enabled() {
+  [[ -f "$FLAG_FILE" ]]
+}
+
+# Write the flag.
+#
+# The file is written next to its place and moved there, so a half-written
+# file is never loaded by Hyprland. It has to be a real file: Hyprland skips
+# the links when it looks for the flags.
+enable() {
+  mkdir -p -- "$STATE_DIR"
+
+  temporary="$(mktemp "$STATE_DIR/.$FLAG_NAME.XXXXXX")"
+
+  cat >"$temporary" <<'LUA'
+-- Software cursor: the pointer is drawn by the computer instead of the
+-- monitor. Hyprland loads this file on every start, so the setting lasts.
+hl.config({
+  cursor = {
+    no_hardware_cursors = 1,
+  },
+})
+LUA
+
+  chmod 0644 -- "$temporary"
+  mv -f -- "$temporary" "$FLAG_FILE"
+  temporary=""
+}
+
+# Remove the flag: without it, Hyprland decides again.
+disable() {
+  rm -f -- "$FLAG_FILE"
+}
+
+# Apply the setting to the running session, without waiting for a reload.
+#
+# Outside the session there is no instance signature, so reach the running
+# compositor directly, the way omarchy-restart-hyprctl does.
+apply() {
+  local value="$1" instance=()
+
+  command -v hyprctl >/dev/null 2>&1 || return 1
+
+  [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || instance=(--instance 0)
+
+  hyprctl "${instance[@]}" eval \
+    "hl.config({ cursor = { no_hardware_cursors = $value } })" >/dev/null 2>&1
+}
+
+main() {
+  local action="${1:-toggle}"
+
+  case "$action" in
+    on)
+      enable
+      apply "$VALUE_ON" || warn "The setting was saved, but the running session was not changed"
+      echo "on"
+      ;;
+    off)
+      disable
+      apply "$VALUE_OFF" || warn "The setting was saved, but the running session was not changed"
+      echo "off"
+      ;;
+    toggle)
+      if enabled; then
+        main off
+      else
+        main on
+      fi
+      ;;
+    --status)
+      if enabled; then
+        echo "on"
+      else
+        echo "off"
+        return 1
+      fi
+      ;;
+    -h | --help)
+      usage
+      ;;
+    *)
+      usage
+      exit 2
+      ;;
+  esac
+}
+
+trap '[[ -z "$temporary" ]] || rm -f -- "$temporary"' EXIT
+
+main "$@"

@@ -24,6 +24,7 @@ declare -a STEP_ORDER=(
   tmux
   fzf
   hyprland
+  omarchy-menu
 )
 
 declare -A STEP_SCRIPT=(
@@ -41,6 +42,7 @@ declare -A STEP_SCRIPT=(
   [tmux]="steps/70-tmux.sh"
   [fzf]="steps/80-fzf-theme.sh"
   [hyprland]="steps/90-hyprland.sh"
+  [omarchy-menu]="steps/95-omarchy-menu.sh"
 )
 
 declare -A STEP_TITLE=(
@@ -58,6 +60,7 @@ declare -A STEP_TITLE=(
   [tmux]="tmux configuration"
   [fzf]="fzf colors"
   [hyprland]="Hyprland configuration"
+  [omarchy-menu]="Omarchy menu extensions"
 )
 
 # Filled in while the steps run.

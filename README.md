@@ -60,6 +60,7 @@ instead of quietly doing nothing.
 | `tmux` | Installs tmux and applies the configuration of this repository |
 | `fzf` | Paints every fzf with the colors of the Omarchy theme |
 | `hyprland` | Installs the Hyprland config and reloads it |
+| `omarchy-menu` | Installs the extensions of the Omarchy menu that live in this repository |
 
 The number in the name of a script is its position in the run order.
 
@@ -554,6 +555,45 @@ itself keeps your version, but the simplest is to restore from git:
 git -C ~/new-postinstall checkout config/hypr/
 ```
 
+### Omarchy menu extensions
+
+The menu of the shell is a JSONC file. The package ships the default one, and
+`~/.config/omarchy/extensions/omarchy-menu.jsonc` holds what was added to it.
+The repository holds that file, so the rows added here survive a reinstall of
+the package.
+
+The step links it into place, and links the command behind the row into
+`~/.local/bin`, which is in the PATH of the login shell the menu runs its
+actions and its checks with.
+
+**Software Cursors.** The mouse pointer is drawn by the graphics card itself
+when it supports a hardware cursor, and by the computer when it does not. Some
+cards draw the pointer wrong, and the pointer is the one thing that has to be
+right, so it can also be drawn in software, always. The row is under
+**Trigger > Toggle**, and it marks itself with a ✓ when it is on.
+
+The setting is kept in
+`~/.local/state/omarchy/toggles/hypr/no-hardware-cursors.lua`, which is where
+Hyprland looks for the permanent flags: it loads the file on every start, so
+the setting survives a reload and a reboot. The toggle applies it to the
+running session right away, without waiting for the next reload:
+
+```bash
+omarchy-toggle-no-hardware-cursors          # alterna
+omarchy-toggle-no-hardware-cursors on       # liga
+omarchy-toggle-no-hardware-cursors off      # desliga
+omarchy-toggle-no-hardware-cursors --status # imprime on ou off
+```
+
+`cursor:no_hardware_cursors` is an integer: `0` keeps the hardware cursor, `1`
+asks for the software one, and `2` leaves the choice to Hyprland. The toggle
+turns `1` on and hands the choice back when it is off, which is what Hyprland
+does by default.
+
+The command stands on its own: it needs nothing from the repository to run,
+only bash and `hyprctl`, so it keeps working when the repository is not
+around.
+
 ### MongoDB Compass
 
 The AUR package (`mongodb-compass-bin`) ships a launcher that does not work on
@@ -582,6 +622,9 @@ new-postinstall/
 │   ├── libvirt/
 │   │   ├── libvirt-media-access        # opens the media to the QEMU process
 │   │   └── libvirt-media-access.service# the unit that runs it on boot
+│   ├── omarchy/
+│   │   ├── omarchy-menu.jsonc                 # the rows added to the menu
+│   │   └── omarchy-toggle-no-hardware-cursors # the software cursor toggle
 │   ├── tmux/
 │   │   └── tmux.conf                   # the tmux config (versioned)
 │   └── tmux-sessionizer/
@@ -605,10 +648,12 @@ new-postinstall/
 │   ├── 60-mongodb-compass.sh
 │   ├── 70-tmux.sh
 │   ├── 80-fzf-theme.sh
-│   └── 90-hyprland.sh
+│   ├── 90-hyprland.sh
+│   └── 95-omarchy-menu.sh
 └── tests/
     ├── browser-check.sh        # the browser step, against stubbed commands
     ├── shell-check.sh          # the shell opens, with no error and no background color
+    ├── software-cursors-check.sh # the software cursor toggle, against a stubbed hyprctl
     └── virt-firewall-check.sh  # the firewall openings of the virt-manager step
 ```
 

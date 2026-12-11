@@ -33,6 +33,9 @@ hl.config({
 			drag_3fg = 1,
 		},
 	},
+	-- The mouse pointer is drawn in software when the menu says so: Trigger >
+	-- Toggle > Software Cursors. A value set here would be overwritten by
+	-- that toggle, so the cursor is left to it.
 })
 
 -- App-specific touchpad scroll speeds.
