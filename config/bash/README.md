@@ -155,6 +155,12 @@ with `M-f`.
 `C-r`, `C-t` and `Alt-C` still belong to fzf, and the keys of the Omarchy inputrc
 (`TAB`, `↑`, `↓`) still apply.
 
+`C-p` and `C-n` search the history for what is already typed, the same thing the
+arrows do. ble.sh does not inherit the bindings of readline, and its own `C-p`
+and `C-n` walk the whole history instead of filtering it, so `init.sh` gives
+them the widgets the arrows have. On an empty line they walk the history like
+readline does.
+
 ### The differences that remain
 
 * **The suggestion is part of the line.** In the plugin it is drawn after the

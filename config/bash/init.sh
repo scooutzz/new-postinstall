@@ -41,6 +41,13 @@ fi
 # and __fzf_cd__).
 ble-import -f contrib/integration/fzf-key-bindings
 
+# The arrows search the history for what is already typed, which is what the
+# inputrc of Omarchy asks of readline.  ble.sh does not inherit the bindings of
+# readline, and its own Ctrl-P and Ctrl-N walk the whole history instead of
+# filtering it, so they are given the same widgets the arrows have.
+ble-bind -m emacs -f 'C-p' 'history-search-backward empty=emulate-readline'
+ble-bind -m emacs -f 'C-n' 'history-search-forward empty=emulate-readline'
+
 # The sessionizer: Ctrl-F opens it, the same key that opens it in tmux and
 # in Neovim.  Inside tmux the key is caught by tmux itself, which opens the
 # sessionizer in a popup; here it is the shell that runs it, and the

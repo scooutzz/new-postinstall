@@ -172,6 +172,23 @@ else
   fail "Ctrl-F does not open the sessionizer"
 fi
 
+printf '%s\n' \
+  'echo "BLED_CP=$(ble-bind -m emacs --print | grep -c "C-p.*history-search-backward empty=emulate-readline") BLED_CN=$(ble-bind -m emacs --print | grep -c "C-n.*history-search-forward empty=emulate-readline")"' \
+  >"$probe"
+search="$(run_probe "$probe")"
+
+if [[ $(probe_value "$search" 'BLED_CP') == "1" ]]; then
+  ok "Ctrl-P searches the history for what is typed"
+else
+  fail "Ctrl-P does not search the history for what is typed"
+fi
+
+if [[ $(probe_value "$search" 'BLED_CN') == "1" ]]; then
+  ok "Ctrl-N searches the history for what is typed"
+else
+  fail "Ctrl-N does not search the history for what is typed"
+fi
+
 rm -f -- "$probe"
 
 printf '\n== 5. the configuration files are in place ==\n'
