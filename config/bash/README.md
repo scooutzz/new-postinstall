@@ -137,6 +137,12 @@ The suggestion is the one of `zsh-autosuggestions`, and it is configured in
   suggested;
 * the entries that match `ZSH_AUTOSUGGEST_HISTORY_IGNORE` are never suggested.
 
+The suggestion follows the line. The plugin recomputes it on every change, while
+ble.sh recomputes it only after a character is typed, which left the line
+without a suggestion after a deletion until the next keystroke. The port
+accepts the widgets that delete as well, so deleting a letter brings the
+suggestion back for what is left.
+
 To change the color of the suggestion:
 
 ```sh

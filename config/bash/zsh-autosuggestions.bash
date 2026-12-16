@@ -171,5 +171,29 @@ function zshas_init {
        }'
   fi
 
+  # The suggestion of ble.sh is recomputed only after a character is typed, so
+  # deleting one left the line without a suggestion until the next keystroke.
+  # The plugin recomputes it on every change of the line, so the widgets that
+  # delete are accepted here as well.
+  #
+  # This is the function of ble.sh with one more case, and it is copied rather
+  # than wrapped because the whole of it is a whitelist of widgets.
+  blehook/eval-after-load complete \
+    'function ble/complete/auto-complete.idle {
+       ble/util/idle.wait-user-input
+       [[ $bleopt_complete_auto_complete ]] || return 1
+       [[ $_ble_decode_keymap == emacs || $_ble_decode_keymap == vi_[ic]map ]] || return 0
+       case $_ble_decode_widget_last in
+       (ble/widget/self-insert|ble/widget/magic-space|ble/widget/magic-slash) ;;
+       (ble/widget/delete-*|ble/widget/kill-*) ;;
+       (ble/widget/complete|ble/widget/vi_imap/complete)
+         [[ :$bleopt_complete_auto_complete_opts: == *:suppress-after-complete:* ]] && return 0 ;;
+       (*) return 0 ;;
+       esac
+       [[ $_ble_edit_str ]] || return 0
+       ble/util/idle.sleep-until "$((_ble_idle_clock_start+bleopt_complete_auto_delay))" checked && return 0
+       ble/complete/auto-complete.impl
+     }'
+
   return 0
 }

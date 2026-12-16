@@ -191,7 +191,58 @@ fi
 
 rm -f -- "$probe"
 
-printf '\n== 5. the configuration files are in place ==\n'
+printf '\n== 5. the suggestion comes back after a deletion ==\n'
+
+# The probe writes what the line editor holds, so the state is read without
+# parsing what the terminal painted. Every command is a single line: the shell
+# under test is interactive, and a command that spans lines does not get in.
+suggestion_output="$(mktemp)"
+suggestion_history="$(mktemp)"
+printf '%s\n' 'git commit -m x' 'git checkout main' 'git push' >"$suggestion_history"
+
+cat >"$probe" <<PROBE
+HISTFILE=$suggestion_history
+history -c
+history -r $suggestion_history
+function ble/widget/zshas-probe { printf 'SUGGESTION_KEYMAP=%s\n' "\$_ble_decode_keymap" >>$suggestion_output; }
+ble-bind -m emacs -f 'C-x C-z' 'zshas-probe'
+blehook/eval-after-load complete "ble-bind -m auto_complete -f 'C-x C-z' 'zshas-probe'"
+PROBE
+
+{
+  sleep 1
+  cat -- "$probe"
+  sleep 0.5
+  type_slowly 'git c'
+  sleep 1
+  printf '\030\032'   # C-x C-z, the probe
+  sleep 0.5
+  printf '\177'       # backspace
+  sleep 1
+  printf '\030\032'
+  sleep 0.5
+  printf '\003'
+  sleep 0.3
+  printf 'exit\n'
+} | script -qec 'bash -i' /dev/null >/dev/null 2>&1
+
+mapfile -t keymaps < <(sed -n 's/^SUGGESTION_KEYMAP=//p' "$suggestion_output")
+
+if [[ ${keymaps[0]:-} == auto_complete ]]; then
+  ok "the suggestion is shown while typing"
+else
+  fail "the suggestion is not shown while typing (${keymaps[0]:-none})"
+fi
+
+if [[ ${keymaps[1]:-} == auto_complete ]]; then
+  ok "the suggestion comes back after a deletion"
+else
+  fail "the suggestion does not come back after a deletion (${keymaps[1]:-none})"
+fi
+
+rm -f -- "$probe" "$suggestion_output" "$suggestion_history"
+
+printf '\n== 6. the configuration files are in place ==\n'
 
 for file in init.sh zsh-syntax-highlighting.bash zsh-autosuggestions.bash README.md; do
   if [[ -r "$HOME/.config/blesh/$file" ]]; then
