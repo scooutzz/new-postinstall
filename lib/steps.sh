@@ -22,7 +22,6 @@ declare -a STEP_ORDER=(
   tailscale
   mongodb
   tmux
-  fzf
   hyprland
   omarchy-menu
 )
@@ -40,7 +39,6 @@ declare -A STEP_SCRIPT=(
   [tailscale]="steps/50-tailscale.sh"
   [mongodb]="steps/60-mongodb-compass.sh"
   [tmux]="steps/70-tmux.sh"
-  [fzf]="steps/80-fzf-theme.sh"
   [hyprland]="steps/90-hyprland.sh"
   [omarchy-menu]="steps/95-omarchy-menu.sh"
 )
@@ -58,7 +56,6 @@ declare -A STEP_TITLE=(
   [tailscale]="Tailscale mesh VPN"
   [mongodb]="MongoDB Compass"
   [tmux]="tmux configuration"
-  [fzf]="fzf colors"
   [hyprland]="Hyprland configuration"
   [omarchy-menu]="Omarchy menu extensions"
 )

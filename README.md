@@ -58,7 +58,6 @@ instead of quietly doing nothing.
 | `tailscale` | Installs the Tailscale service, its preferences and the bar widget |
 | `mongodb` | Installs MongoDB Compass and generates a launcher adapted to the machine |
 | `tmux` | Installs tmux and applies the configuration of this repository |
-| `fzf` | Paints every fzf with the colors of the Omarchy theme |
 | `hyprland` | Installs the Hyprland config and reloads it |
 | `omarchy-menu` | Installs the extensions of the Omarchy menu that live in this repository |
 
@@ -386,8 +385,8 @@ downloads its contrib — where the fzf integration comes from — and links eve
 file of `config/bash/` into `~/.config/blesh/`. Running the postinstall leaves
 the shell exactly as it is now.
 
-The block it writes in `~/.bashrc` is named, so the block the `fzf` step writes
-in the same file does not erase it.
+The block it writes in `~/.bashrc` is named, so another step that writes to the
+same file cannot erase it.
 
 ### tmux
 
@@ -460,51 +459,9 @@ keymap of nvim no longer fires inside tmux.
 
 The popup itself is opened by `config/tmux-sessionizer/tmux-sessionizer-popup`,
 which resolves the theme colors at the moment it opens (with
-`omarchy-theme-color`) and passes them to fzf through `FZF_DEFAULT_OPTS`.
-Without that, fzf paints the list with its own dark grey (`#1c1c1c`) and its
-default blue highlight (`#87afd7`), which do not match the terminal. With the
-Tokyo Night theme, for example, the list uses the background `#1a1b26`, the
-highlight `#7aa2f7` and the selection `#292e42` of the theme itself — and the
-border of the popup uses the accent.
-
-### fzf
-
-fzf has its color scheme **hardcoded in its own source**: dark grey background
-(`#1c1c1c`) and blue highlight (`#87afd7`), which have nothing to do with the
-terminal. The `fzf` step resolves the theme colors and exports
-`FZF_DEFAULT_OPTS` for the whole system, so any fzf — in the shell, in tmux,
-inside another program — comes out looking like the theme.
-
-The colors come from the semantic keys of the theme (`background`, `foreground`,
-`accent`, `selection`, `muted`, `bright_foreground`), with a fallback chain
-through **another palette key** — `accent` → `blue` → `cyan`, for example. A
-color the theme does not define never becomes a fixed hex: it comes from another
-key of the same theme. And what cannot be resolved at all is left out of the
-options, so fzf keeps its own default for that element.
-
-It works with any theme, light or dark:
-
-| Theme | background | text | highlight |
-| --- | --- | --- | --- |
-| Tokyo Night | `#1a1b26` | `#a9b1d6` | `#7aa2f7` |
-| Catppuccin | `#1e1e2e` | `#cdd6f4` | `#89b4fa` |
-| Nord | `#2e3440` | `#d8dee9` | `#81a1c1` |
-| Catppuccin Latte | `#eff1f5` | `#4c4f69` | `#1e66f5` |
-| White | `#ffffff` | `#000000` | `#6e6e6e` |
-
-The variable is published in three places, all of them Omarchy's:
-
-| File | Who reads it |
-| --- | --- |
-| `~/.config/uwsm/env.d/90-omarchy-postinstall` | the uwsm session (terminals and apps) |
-| `~/.config/environment.d/omarchy-postinstall.conf` | the systemd --user environment |
-| `~/.bashrc` (managed block) | the interactive shells |
-
-The block in `~/.bashrc` is delimited by markers that carry the name of the
-step, so it can run as many times as you like without duplicating anything, and
-it leaves the file alone except for its own block. After running the step, new
-programs already come out with the variable; for the shell that is open, an
-`exec bash` or a new terminal is enough.
+`omarchy-theme-color`) and paints the popup with them: the background, the text
+and the border follow the theme. The fzf inside keeps whatever it finds in the
+environment, so it shows the colors of fzf itself.
 
 ### Hyprland
 
@@ -613,8 +570,6 @@ new-postinstall/
 │   │   ├── zsh-autosuggestions.bash    # the suggestion, ported from zsh
 │   │   ├── zsh-syntax-highlighting.bash# the highlighting, ported from zsh
 │   │   └── README.md
-│   ├── fzf/
-│   │   └── fzf-theme.sh                # fzf colors from the theme
 │   ├── hypr/
 │   │   ├── bindings.lua                # your Hyprland customizations
 │   │   ├── input.lua
@@ -647,7 +602,6 @@ new-postinstall/
 │   ├── 50-tailscale.sh
 │   ├── 60-mongodb-compass.sh
 │   ├── 70-tmux.sh
-│   ├── 80-fzf-theme.sh
 │   ├── 90-hyprland.sh
 │   └── 95-omarchy-menu.sh
 └── tests/
@@ -688,7 +642,8 @@ mean two places to keep in sync:
 - **A system file is a copy, not a link.** Anything the system reads on its own
   — a systemd unit, a helper it calls — is installed as a real file, so it does
   not depend on this repository or on the home directory being mounted.
-- **Named blocks.** Two steps that write to the same file each own a block with
-  their own name, so one can never erase the other.
+- **Named blocks.** A step that writes a block into a file it does not own gives
+  the block its own name, so nothing else that writes to the same file can erase
+  it.
 - **Isolated failure.** A step that fails does not bring the others down; the
   final summary says exactly which one failed.

@@ -2,14 +2,12 @@
 # Opens the tmux sessionizer in a floating popup that follows the current
 # Omarchy theme.
 #
-# The colors are resolved when the popup opens, so it always matches the theme
-# that is active, and not the one that was active when tmux started. The fzf
-# picker brings its own dark gray background by default, which is what breaks
-# the look of the terminal; here it is painted with the theme instead.
+# The colors of the popup are resolved when it opens, so it always matches the
+# theme that is active, and not the one that was active when tmux started. The
+# fzf inside keeps whatever it finds in the environment.
 set -Eeuo pipefail
 
 readonly SESSIONIZER="$HOME/.local/bin/tmux-sessionizer"
-readonly FZF_THEME_BIN="$HOME/.local/bin/omarchy-postinstall-fzf-opts"
 
 # A popup needs a client to be drawn on.
 if [[ -z "$(tmux list-clients 2>/dev/null)" ]]; then
@@ -30,10 +28,6 @@ background="$(theme_color background dark_background darker_background)"
 foreground="$(theme_color foreground light_foreground dark_foreground)"
 accent="$(theme_color accent blue cyan)"
 
-# The fzf colors come from the same script the rest of the system uses.
-fzf_options="$("$FZF_THEME_BIN" 2>/dev/null || true)"
-[[ -n "$fzf_options" ]] || fzf_options="--color=base16"
-
 popup_style=""
 if [[ -n "$background" && -n "$foreground" ]]; then
   popup_style="bg=${background},fg=${foreground}"
@@ -42,10 +36,7 @@ fi
 popup_border=""
 [[ -n "$accent" ]] && popup_border="fg=${accent}"
 
-# The popup runs its command with the environment of the tmux server, so the
-# fzf colors travel with the command itself.
 tmux display-popup -E -k -w 60% -h 60% -T "Tmux Sessionizer" \
   ${popup_style:+-s "$popup_style"} \
   ${popup_border:+-S "$popup_border"} \
-  -e "FZF_DEFAULT_OPTS=${fzf_options}" \
   "$SESSIONIZER"
